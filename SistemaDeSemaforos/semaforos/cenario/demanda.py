@@ -39,6 +39,29 @@ def validate_vehicle_types(config):
     return types
 
 
+def departure_attributes(departure, origin, edges, vehicle_class):
+    if not departure:
+        return {'from': origin}
+    start, position, via = departure['edge'], float(departure['position']), departure['via']
+    path = [start, *via]
+    if path[-1] != origin or any(edge not in edges or not edges[edge].allows(vehicle_class) for edge in path):
+        raise ValueError(f'Início da aproximação de {origin} indisponível para {vehicle_class}')
+    for source, target in zip(path, path[1:]):
+        if not any(link.allows(vehicle_class) and link.getFromLane().allows(vehicle_class)
+                   and link.getToLane().allows(vehicle_class)
+                   for link in edges[source].getConnections(edges[target])):
+            raise ValueError(f'A aproximação até {origin} não está conectada para {vehicle_class}')
+    lane = next(lane for lane in edges[start].getLanes() if lane.allows(vehicle_class))
+    if not math.isfinite(position) or not 0 <= position < lane.getLength():
+        raise ValueError(f'Posição de partida fora da faixa em {start}')
+    attributes = {'from': start}
+    if position:
+        attributes['departPos'] = str(position)
+    if via:
+        attributes['via'] = ' '.join(via)
+    return attributes
+
+
 def create_edge_volume_demand(config, network, output, seed, *, allow_empty=False):
     """Converte contagens por via em viagens com saídas conectadas.
 
@@ -101,12 +124,14 @@ def create_edge_volume_demand(config, network, output, seed, *, allow_empty=Fals
             candidate_ids = [edge.getID() for edge in exits]
             destination_weights = [1.0] * len(exits)
             destination_source = "synthetic_uniform_reachable_exits"
-        available = {}
+        departure = entry.get('departure')
+        available, starts = {}, {}
         if count:
             for vehicle_type in vehicle_types:
                 vehicle_class = vehicle_type["vClass"]
                 if not edges[origin].allows(vehicle_class):
                     raise ValueError(f"Via {index}: origem não aceita {vehicle_class}")
+                starts[vehicle_type['id']] = departure_attributes(departure, origin, edges, vehicle_class)
                 valid = [(edge_id, weight) for edge_id, weight in zip(candidate_ids, destination_weights)
                          if edge_id != origin and edges[edge_id].allows(vehicle_class)
                          and network.getShortestPath(edges[origin], edges[edge_id],
@@ -131,12 +156,14 @@ def create_edge_volume_demand(config, network, output, seed, *, allow_empty=Fals
                                           weights=[item[1] for item in valid])[0]
                 depart = begin + (number + 0.5) * (end - begin) / in_window
                 trips.append((depart, {"id": f"via_{index}_{len(trips)}",
-                                       "depart": f"{depart:.3f}", "from": origin,
+                                       "depart": f"{depart:.3f}", **starts[vehicle_type['id']],
                                        "to": destination, "type": vehicle_type["id"]}))
         manifest.append({"from_edge": origin, "vehicles_per_hour": rate,
                          "planned_vehicles": count, "to_edge": fixed_exit or None,
                          "destinations": destination_mix,
                          "destination_source": destination_source})
+        if departure:
+            manifest[-1]['departure'] = departure
     if not trips and not allow_empty:
         raise ValueError("Os volumes e a duração selecionados geram zero veículos")
     root = ET.Element("routes")

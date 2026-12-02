@@ -124,6 +124,7 @@ def start_job(command, config, model=None, *, reference_model=None):
     config = with_detailed_metrics(config)
     options = {'reference_model': reference_model} if reference_model else {}
     st.session_state.job = launch_job(config, command, RESULTS, model, **options)
+    st.session_state.pop('results_form_section', None)
     st.session_state['results_next_section'] = execution_section(command, reference_model)
     select_workflow_tab(RESULTS_TAB)
 
@@ -133,6 +134,7 @@ page_header()
 setup_tab, training_tab, results_tab, advanced_tab = workflow_navigation()
 jobs = saved_jobs(RESULTS)
 show_results = st.session_state.ui_default_tab == RESULTS_TAB
+comparison_form_open = False
 
 with results_tab:
     if show_results:
@@ -154,8 +156,10 @@ with results_tab:
         results_section = st.radio('Área dos resultados', [TRAIN_RESULTS, COMPARISONS, MODEL_COMPARISONS], horizontal=True,
                                    format_func=lambda area: 'Modelo × tempos iniciais' if area == COMPARISONS else area,
                                    label_visibility='collapsed', key='results_section')
+        comparison_form_open = (results_section != TRAIN_RESULTS
+                                and st.session_state.get('results_form_section') == results_section)
         choices = {path: entry for path, entry in by_path.items() if sections[path] == results_section}
-        if choices:
+        if choices and not comparison_form_open:
             saved_selections = st.session_state.setdefault('results_saved_selections', {})
             if current_path not in choices:
                 previous = saved_selections.get(results_section)
@@ -179,10 +183,13 @@ with results_tab:
                                     key=execution_key, on_change=follow_execution, args=(execution_key, choices))
             st.session_state.job = choices[followed]
             saved_selections[results_section] = followed
-        else:
+        elif not choices:
             st.session_state.pop('job', None)
+        if results_section != TRAIN_RESULTS and not comparison_form_open:
+            st.button('Nova comparação', on_click=st.session_state.__setitem__,
+                      args=('results_form_section', results_section))
     current_results = st.container()
-    if show_results and st.session_state.get('job'):
+    if show_results and not comparison_form_open and st.session_state.get('job'):
         job = st.session_state.job
         if (job['folder'] / 'cenario.json').is_file():
             def load_execution_draft(path):
@@ -420,6 +427,7 @@ def configured():
     if road_table.attrs.get('validation_error'):
         raise ValueError(road_table.attrs['validation_error'])
     vehicle_types = [dict(row) for row in base["demand"].get("vehicle_types", [])]
+    departure_points = road_table.attrs.get('departure_points', {})
     entries = []
     for row in road_table.to_dict("records"):
         if not row.get("from_edge") or pd.isna(row["from_edge"]):
@@ -429,6 +437,8 @@ def configured():
                  "to_edge": row.get("to_edge") or ""}
         if isinstance(row.get('destinations'), list):
             entry['destinations'] = row['destinations']
+        if entry['vehicles_per_hour'] > 0 and (departure := departure_points.get(entry['from_edge'])):
+            entry['departure'] = departure
         entries.append(entry)
     config["demand"] = {"mode": "edge_volumes", "edge_volumes": entries, "synthetic": True}
     if vehicle_types:
@@ -627,7 +637,7 @@ with training_tab:
                 st.error(friendly_configuration_error(error))
 
 
-results_job = st.session_state.get('job') if show_results else None
+results_job = st.session_state.get('job') if show_results and not comparison_form_open else None
 was_running = bool(results_job and job_state(results_job)['status'] in ('starting', 'running'))
 
 
@@ -695,7 +705,7 @@ def progress_panel():
 
 
 
-if show_results:
+if show_results and not comparison_form_open:
     with current_results:
         if not st.session_state.get("job"):
             if results_section == TRAIN_RESULTS:
@@ -707,12 +717,15 @@ if show_results:
             progress_panel()
 
 def render_new_comparison(compare_models):
-    with results_tab, st.expander('Rodar nova comparação', expanded=results_job is None):
+    with current_results:
+        st.button('Voltar aos resultados', on_click=st.session_state.pop, args=('results_form_section', None))
+        st.subheader('Nova comparação')
         models = sorted(RESULTS.glob('**/*_model.zip'), key=lambda p: p.stat().st_mtime, reverse=True)
         if len(models) < (2 if compare_models else 1):
             if compare_models and models:
                 st.info('Você tem 1 modelo salvo. Treine mais um no mesmo cenário para comparar os dois.')
                 if st.button('Abrir área de comparação com o programa original'):
+                    st.session_state.pop('results_form_section', None)
                     st.session_state['results_next_section'] = COMPARISONS
                     st.rerun()
             else:
@@ -730,8 +743,6 @@ def render_new_comparison(compare_models):
             st.caption('Escolha o modelo que quer avaliar (A) e o que vai servir de referência (B).')
         else:
             st.caption('O teste roda o modelo treinado e o programa original dos semáforos com a mesma demanda.')
-        if results_job:
-            st.caption('Um novo teste fica salvo como outra comparação.')
         selected_model = st.selectbox('Modelo A' if compare_models else 'Modelo treinado', list(model_names),
                                       index=0 if len(model_names) == 1 else None,
                                       format_func=model_names.__getitem__, placeholder='Selecione um treino salvo')
@@ -792,5 +803,5 @@ def render_new_comparison(compare_models):
                 st.error(friendly_configuration_error(error))
 
 
-if show_results and results_section != TRAIN_RESULTS:
+if comparison_form_open:
     render_new_comparison(results_section == MODEL_COMPARISONS)

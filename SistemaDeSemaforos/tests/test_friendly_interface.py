@@ -25,11 +25,21 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 model.parent.mkdir()
                 model.touch()
                 write_json(model.parent / 'manifest.json', {'algorithm': 'PPO', 'config': config, 'training_seed': seed})
+            write_json(folder / 'job.json', {'command': 'rl-eval', 'status': 'completed',
+                                             'reference_model': str(models[1])})
             with patch('semaforos.experimentos.tarefas.start_job', return_value=job_paths(folder)) as launch:
                 app = AppTest.from_file(str(PROJECT_ROOT / 'interface.py'), default_timeout=90)
                 app.session_state['ui_default_tab'] = '3 · Resultados'
                 app.session_state['results_section'] = 'Modelo × modelo'
                 app.run()
+                self.assertTrue(any(w.label == 'Comparação salva' for w in app.selectbox))
+                self.assertFalse(any(w.label == 'Modelo A' for w in app.selectbox))
+                next(w for w in app.button if w.label == 'Nova comparação').click().run()
+                self.assertFalse(any(w.label == 'Comparação salva' for w in app.selectbox))
+                next(w for w in app.button if w.label == 'Voltar aos resultados').click().run()
+                self.assertTrue(any(w.label == 'Comparação salva' for w in app.selectbox))
+                launch.assert_not_called()
+                next(w for w in app.button if w.label == 'Nova comparação').click().run()
                 self.assertFalse(any(w.label == 'Modelo B (referência)' for w in app.selectbox))
                 next(w for w in app.selectbox if w.label == 'Modelo A').select(str(models[0])).run()
                 next(w for w in app.selectbox if w.label == 'Modelo B (referência)').select(str(models[1])).run()
@@ -42,6 +52,7 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 self.assertEqual(launch.call_args.args[3], models[0])
                 self.assertEqual(Path(launch.call_args.kwargs['reference_model']), models[1])
                 self.assertEqual(app.session_state['results_section'], 'Modelo × modelo')
+                self.assertFalse(any(w.label == 'Modelo A' for w in app.selectbox))
 
     def test_model_comparison_explains_when_only_one_model_is_saved(self):
         original_glob = Path.glob
@@ -63,11 +74,13 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 self.assertFalse(app.exception, str(app.exception))
                 area = next(w for w in app.radio if w.label == 'Área dos resultados')
                 self.assertEqual(area.options, ['Treinos e simulações', 'Modelo × tempos iniciais', 'Modelo × modelo'])
+                next(w for w in app.button if w.label == 'Nova comparação').click().run()
                 self.assertTrue(any('Você tem 1 modelo salvo' in item.value for item in app.info))
                 self.assertFalse(any(w.label.startswith('Modelo ') for w in app.selectbox))
                 next(w for w in app.button if w.label == 'Abrir área de comparação com o programa original').click().run()
                 self.assertFalse(app.exception, str(app.exception))
                 self.assertEqual(app.session_state['results_section'], 'Comparações')
+                next(w for w in app.button if w.label == 'Nova comparação').click().run()
                 self.assertTrue(any(w.label == 'Modelo treinado' for w in app.selectbox))
 
     def test_comparison_excludes_partial_runs_and_keeps_missing_values(self):
@@ -117,6 +130,7 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('3 · Resultados').run()
                 self.assertFalse(any(w.label == 'Modelo treinado' for w in app.selectbox))
                 next(w for w in app.radio if w.label == 'Área dos resultados').set_value('Comparações').run()
+                next(w for w in app.button if w.label == 'Nova comparação').click().run()
                 next(w for w in app.selectbox if w.label == 'Modelo treinado').select(str(model)).run()
                 next(w for w in app.button if w.label == 'Iniciar novo teste').click().run()
                 config, command = launch.call_args.args[:2]

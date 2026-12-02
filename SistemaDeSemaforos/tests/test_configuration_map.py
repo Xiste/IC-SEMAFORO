@@ -1,11 +1,12 @@
 """Seleção dos objetos e conservação dos ajustes ao navegar pelo mapa."""
 import json
+import math
 from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
 from semaforos.apresentacao.mapa_configuracao import (
-    configuration_geometry, configuration_deck, apply_map_selection, map_selection,
+    configuration_geometry, configuration_deck, apply_map_selection, map_road_scope, map_selection,
 )
 from semaforos.apresentacao.vias import identify_roads
 from semaforos.caminhos import PROJECT_ROOT
@@ -70,8 +71,10 @@ def test_real_map_has_signal_icons_roads_and_pedestrian_lines(tmp_path):
         assert feature['geometry']['geometries'][1]['coordinates']
     assert layers['configuration-signals']['pickable']
     assert layers['configuration-roads']['pickable']
-    assert layers['configuration-roads']['widthUnits'] == 'pixels'
-    assert all(road['width'] >= 8 for road in layers['configuration-roads']['data'])
+    assert layers['configuration-roads']['widthUnits'] == 'meters'
+    assert layers['configuration-roads']['widthScale'] == .5
+    assert layers['configuration-roads']['widthMinPixels'] == 4
+    assert layers['configuration-roads']['widthMaxPixels'] == 8
     assert layers['configuration-pedestrians']['@@type'] == 'PathLayer'
     assert layers['configuration-directions']['data']
     # Rua Parana tem quatro faixas: desenhar apenas a primeira desloca a seta.
@@ -82,6 +85,7 @@ def test_real_map_has_signal_icons_roads_and_pedestrian_lines(tmp_path):
     expected = [sum(p[i] for p in starts)/len(starts) for i in (0,1)]
     assert parana['xy'][0] == pytest.approx(expected)
     assert parana['xy'][0] != starts[0]
+    assert parana['width'] == pytest.approx(12.8)
     other = next(edge.getID() for edge in sumolib.net.readNet(network).getEdges()
                  if edge.allows('passenger') and edge.getOutgoing()
                  and edge.getID() not in {r['edge_id'] for r in geometry['roads']})
@@ -99,6 +103,60 @@ def test_real_map_has_signal_icons_roads_and_pedestrian_lines(tmp_path):
     trips = create_edge_volume_demand(demand_config, sumolib.net.readNet(network), tmp_path, 11)
     generated = ET.parse(trips).getroot().findall('trip')
     assert len(generated) == 1 and generated[0].get('from') == other
+
+
+def test_rotary_highlight_and_vehicle_departure_start_at_the_same_approach(tmp_path):
+    config = read_config(PROJECT_ROOT / 'config/cenario_rede_corrigida.json')
+    network = str(config['network'])
+    targets = (('FAM_RONDON_ROTARY_CLUB', 'Rotary Club'),)
+    net = sumolib.net.readNet(network)
+    names = json.loads((PROJECT_ROOT / 'dados/auditoria/nomes_vias_osm.json').read_text(encoding='utf-8'))['ways']
+    details = identify_roads(net, targets, names)
+    entry, upstream, avenue = '463014795#0', '931615550', '965367672#2'
+    primary = {entry, avenue}
+    editable = primary | {upstream}
+    geometry = configuration_geometry(network, Path(network).stat().st_mtime_ns, targets, details, [],
+                                      tuple(sorted(editable)), tuple(sorted(primary)))
+    normal = map_road_scope(geometry, primary, primary)
+    all_roads = map_road_scope(geometry, editable, primary)
+    normal_by_id = {road['edge_id']: road for road in normal['roads']}
+    all_by_id = {road['edge_id']: road for road in all_roads['roads']}
+    for edge_id in (entry, avenue):
+        path = normal_by_id[edge_id]['path']
+        assert path == all_by_id[edge_id]['path']
+        xy = [net.convertLonLat2XY(*point) for point in path]
+        if edge_id == entry:
+            from sumolib.geomhelper import distancePointToPolygon
+            departure = normal_by_id[entry]['departure']
+            axes = [net.getEdge(key).getRawShape() for key in (departure['edge'], *departure['via'])]
+            assert all(min(distancePointToPolygon(point, axis) for axis in axes) < .02 for point in xy)
+        else:
+            assert sum(math.dist(a, b) for a, b in zip(xy, xy[1:])) == pytest.approx(75, abs=.01)
+    deck = json.loads(configuration_deck(normal, None, {'kind': 'road', 'edge_id': entry}, locate=True).to_json())
+    layer = next(layer for layer in deck['layers'] if layer['id'] == 'configuration-vehicle-entries')
+    points = {point['edge_id']: point for point in layer['data']}
+    assert set(points) == primary
+    assert layer['pickable']
+    assert {edge_id: point['position'] for edge_id, point in points.items()} == {
+        edge_id: road['path'][0] for edge_id, road in normal_by_id.items()}
+    expanded = json.loads(configuration_deck(all_roads, None, {}).to_json())
+    expanded_markers = next(item['data'] for item in expanded['layers'] if item['id'] == layer['id'])
+    assert {point['edge_id']: point['position'] for point in expanded_markers} == {
+        edge_id: road['path'][0] for edge_id, road in all_by_id.items()}
+    assert [deck['initialViewState'][key] for key in ('longitude', 'latitude')] == points[entry]['position']
+    for layer_id, picked in (('configuration-roads', normal_by_id[entry]), (layer['id'], points[entry])):
+        result = map_selection({'selection': {'objects': {layer_id: [picked]}}}, normal)
+        assert result['edge_id'] == entry
+    from semaforos.cenario.demanda import create_edge_volume_demand
+    import xml.etree.ElementTree as ET
+    departure = normal_by_id[entry]['departure']
+    demand = {'duration_seconds': 30, 'demand': {'edge_volumes': [
+        {'from_edge': entry, 'vehicles_per_hour': 120, 'departure': departure}]}}
+    routes = create_edge_volume_demand(demand, net, tmp_path, 11)
+    trip = ET.parse(routes).getroot().find('trip')
+    assert trip.get('from') == '399440580'
+    assert trip.get('via').split()[-1] == entry
+    assert float(trip.get('departPos')) == departure['position']
 
 
 def test_map_selection_accepts_only_real_objects_and_switches_panel():

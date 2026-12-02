@@ -112,6 +112,8 @@ async def _exercise_events(port, captured):
         initial_view = json.loads(chart.json)['initialViewState']
         layers = {layer['id']: layer['data'] for layer in json.loads(chart.json)['layers']}
         roads = layers['configuration-roads']
+        entries = layers['configuration-vehicle-entries']
+        assert [marker['edge_id'] for marker in entries] == [road['edge_id'] for road in roads]
         assert not layers['configuration-pedestrians']
         assert not any(p.label.startswith('Variar o fluxo') for _, p in elements(initial, 'checkbox'))
         assert not search_has_crossings(initial)
@@ -122,10 +124,10 @@ async def _exercise_events(port, captured):
         timings = []
         first_rate_id = None
         # Primeiro clique e troca de via devem manter identidade/caminho do canvas.
-        for index in (0, 1, 0):
+        for index, layer, data in ((0, 'configuration-vehicle-entries', entries),
+                                   (1, 'configuration-roads', roads), (0, 'configuration-roads', roads)):
             states[chart.id] = ('string_value', json.dumps({'selection': {
-                'indices': {'configuration-roads': [index]},
-                'objects': {'configuration-roads': [roads[index]]}}}))
+                'indices': {layer: [index]}, 'objects': {layer: [data[index]]}}}))
             partial, elapsed = await rerun(fragment)
             timings.append(elapsed)
             assert not any('FULL_APP_PASS_MARKER' in p.body for _, p in elements(partial, 'markdown'))

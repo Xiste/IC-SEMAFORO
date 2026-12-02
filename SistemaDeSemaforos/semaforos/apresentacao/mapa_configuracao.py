@@ -1,17 +1,20 @@
 """Mapa único: seleciona objetos da rede e abre uma janela de ajustes."""
 import math
+from functools import lru_cache
 from pathlib import Path
 from urllib.parse import quote
 import xml.etree.ElementTree as ET
 
 import pydeck as pdk
 import streamlit as st
+from sumolib.geomhelper import polygonOffsetAndDistanceToPoint
 from sumolib.net.lane import get_allowed
 from pyproj import Proj
 
 from semaforos.apresentacao.estado import configuration_key
 from semaforos.apresentacao.layout import SETUP_TAB
-from semaforos.apresentacao.vias import edit_road_volumes, render_road_volume_table, studied_volume_roads
+from semaforos.apresentacao.mapa_vias import short_path
+from semaforos.apresentacao.vias import ROTARY_ENTRY, edit_road_volumes, render_road_volume_table, studied_volume_roads
 from semaforos.apresentacao.pedestres import pedestrian_editor, pedestrian_route_details
 from semaforos.cenario.ciclos import adjusted_programs, minimum_phase_seconds
 from semaforos.cenario.rede import network_programs
@@ -29,6 +32,8 @@ MAP_OBJECTS = {
     'Semáforos': ('configuration-signals', 'signals', 'tls_id'),
     'Travessias': ('configuration-pedestrians', 'pedestrians', 'crossing_id'),
 }
+VEHICLE_ENTRY_LAYER = 'configuration-vehicle-entries'
+APPROACH_METERS = 75.
 
 
 def road_centerline(shapes):
@@ -101,8 +106,45 @@ def road_highlight_polygons(shape, geographic, half_width=3.):
     return polygons
 
 
+def approach_shape(edge_id, shape, predecessors, road_details, boundaries):
+    """Prolonga apenas chegadas com continuação reta e inequívoca na rede."""
+    path = shape(edge_id)
+    street = road_details[edge_id]['street']
+    seen = {edge_id}
+    length = sum(math.dist(a, b) for a, b in zip(path, path[1:]))
+    parts = [(edge_id, path, length)]
+    while length < APPROACH_METERS:
+        candidates = predecessors.get(edge_id, ())
+        if len(candidates) != 1:
+            break
+        previous, = candidates
+        previous_street = road_details.get(previous, {}).get('street')
+        if previous in seen or previous in boundaries or (street and previous_street and previous_street != street):
+            break
+        prefix = shape(previous)
+        if len(prefix) < 2 or math.dist(prefix[-1], path[0]) > 16:
+            break
+        prefix_length = sum(math.dist(a, b) for a, b in zip(prefix, prefix[1:]))
+        length += math.dist(prefix[-1], path[0]) + prefix_length
+        parts.append((previous, prefix, prefix_length))
+        path = prefix
+        edge_id = previous
+        seen.add(previous)
+        street = street or previous_street
+    parts.reverse()
+    trim = max(0., length - APPROACH_METERS)
+    for index, (first_edge, first_path, first_length) in enumerate(parts):
+        if trim < first_length or index == len(parts) - 1:
+            rest = parts[index + 1:]
+            path = short_path(first_path, first_length - trim, end=True)
+            path.extend(point for _, section, _ in rest for point in section)
+            return path, first_edge, trim / first_length, [edge for edge, _, _ in rest]
+        gap = math.dist(first_path[-1], parts[index + 1][1][0])
+        trim = max(0., trim - first_length - gap)
+
+
 @st.cache_data(show_spinner=False)
-def configuration_geometry(network, version, targets, road_details, pedestrian_routes, editable_ids=None):
+def configuration_geometry(network, version, targets, road_details, pedestrian_routes, editable_ids=None, approach_ids=()):
     root = ET.parse(network).getroot()
     location = root.find('location')
     if location is None or location.get('projParameter') in (None, '!', '-', '.'):
@@ -112,15 +154,54 @@ def configuration_geometry(network, version, targets, road_details, pedestrian_r
     def geographic(point):
         return list(projection(point[0] - offset[0], point[1] - offset[1], inverse=True))
     edges = {e.get('id'): e for e in root.findall('edge')}
+    junctions = {node.get('id'): node for node in root.findall('junction')}
+
+    def rotary_display_path(arrival, start_edge, via):
+        # Na aproximação de mão dupla, a faixa SUMO está deslocada do eixo cadastrado da rua.
+        centerline = []
+        for edge_id in (start_edge, *via):
+            edge = edges[edge_id]
+            start, end = (junctions[edge.get(key)] for key in ('from', 'to'))
+            points = [[float(start.get('x')), float(start.get('y'))],
+                      *[list(map(float, p.split(','))) for p in edge.get('shape', '').split()],
+                      [float(end.get('x')), float(end.get('y'))]]
+            for point in points:
+                if not centerline or point != centerline[-1]:
+                    centerline.append(point)
+        start, _ = polygonOffsetAndDistanceToPoint(arrival[0], centerline)
+        end, _ = polygonOffsetAndDistanceToPoint(arrival[-1], centerline)
+        return short_path(short_path(centerline, end), end - start, end=True) if end > start else arrival
+
+    @lru_cache(maxsize=None)
+    def vehicle_lanes(edge_id):
+        return {lane.get('index', '0'): lane for lane in edges[edge_id].findall('lane')
+                if 'passenger' in get_allowed(lane.get('allow'), lane.get('disallow'))}
+
+    @lru_cache(maxsize=None)
+    def vehicle_shape(edge_id):
+        return road_centerline([[list(map(float, p.split(','))) for p in lane.get('shape', '').split()]
+                                for lane in vehicle_lanes(edge_id).values()])
+
     def edge_shape(edge):
-        shapes = [[list(map(float, p.split(','))) for p in lane.get('shape', '').split()]
-                  for lane in edge.findall('lane') if 'passenger' in get_allowed(lane.get('allow'), lane.get('disallow'))]
-        return road_centerline(shapes)
+        return vehicle_shape(edge.get('id'))
+
     names = dict(targets)
     owners = {}
+    predecessors, successors = {}, {}
     for c in root.findall('connection'):
+        source, destination = c.get('from'), c.get('to')
         if c.get('tl') in names:
-            owners.setdefault(c.get('from'), []).append(c.get('tl'))
+            owners.setdefault(source, []).append(c.get('tl'))
+        if (approach_ids and not c.get('tl') and c.get('dir') == 's'
+                and source in road_details and destination in road_details
+                and c.get('fromLane') in vehicle_lanes(source) and c.get('toLane') in vehicle_lanes(destination)
+                and 'passenger' in get_allowed(c.get('allow'), c.get('disallow'))):
+            predecessors.setdefault(destination, set()).add(source)
+            successors.setdefault(source, set()).add(destination)
+    predecessors = {destination: {source for source in sources if len(successors[source]) == 1}
+                    for destination, sources in predecessors.items() if len(sources) == 1}
+    approaches = set(approach_ids)
+    boundaries = approaches | owners.keys()
     paths, signals, contexts = [], [], []
     endpoints = {}
     for edge_id in dict.fromkeys([*owners, *(editable_ids or [])]):
@@ -141,13 +222,35 @@ def configuration_geometry(network, version, targets, road_details, pedestrian_r
         info = road_details[edge_id]
         if editable_ids is not None and edge_id not in editable_ids:
             continue
+        lanes = vehicle_lanes(edge_id)
+        lane_widths = [float(lane.get('width', '3.2')) for lane in lanes.values()]
+        width = sum(width if width > 0 else 3.2 for width in lane_widths) or 3.2
+        approach = None
+        start_edge, start_fraction, via = edge_id, 0., []
+        if edge_id in approaches and vehicle_shape(edge_id):
+            arrival, start_edge, start_fraction, via = approach_shape(
+                edge_id, vehicle_shape, predecessors, road_details, boundaries)
+            if edge_id == ROTARY_ENTRY:
+                arrival = rotary_display_path(arrival, start_edge, via)
+            approach = {'path': [geographic(p) for p in arrival],
+                        'direction_polygon': road_direction_polygon(arrival, geographic)}
+        departure = None
+        if via or start_fraction > 0:
+            # A posição longitudinal usa o comprimento da primeira faixa que aceita automóveis.
+            start_lanes = vehicle_lanes(start_edge)
+            first_lane = start_lanes[min(start_lanes, key=int)]
+            lane_shape = [tuple(map(float, p.split(','))) for p in first_lane.get('shape', '').split()]
+            lane_length = sum(math.dist(a, b) for a, b in zip(lane_shape, lane_shape[1:]))
+            departure = {'edge': start_edge, 'position': start_fraction * float(first_lane.get('length', lane_length)),
+                         'via': via}
         paths.append({'kind': 'road', 'edge_id': edge_id, 'tls_id': controllers[0] if controllers else '',
                       'controllers': sorted(set(controllers)),
                       'crossing': names[controllers[0]] if controllers else info.get('crossing') or 'Outras vias da rede',
                       'street': info['street'],
                       'path': [geographic(p) for p in xy],
                       'title': info['reference'] + ' · ' + (info['street'] or 'Nome não cadastrado'),
-                      'description': info['approach'], 'xy': xy,
+                      'description': info['approach'], 'xy': xy, 'width': width, 'approach': approach,
+                      'departure': departure,
                       'direction_polygon': road_direction_polygon(xy, geographic)})
     signal_numbers = {}
     for tls, name in targets:
@@ -207,9 +310,12 @@ def configuration_geometry(network, version, targets, road_details, pedestrian_r
 
 
 def map_road_scope(geometry, visible_ids, primary_ids):
-    editable = [row for row in geometry['roads'] if row['edge_id'] in visible_ids]
+    # A aproximação exibida continua a mesma quando outras vias ficam visíveis.
+    editable = [{**row, **(row['approach'] or {})}
+                for row in geometry['roads'] if row['edge_id'] in visible_ids]
+    editable.sort(key=lambda row: row['edge_id'] in primary_ids)
     background = [{'path': row['path']} for row in geometry['roads'] if row['edge_id'] not in visible_ids]
-    overview = [row for row in geometry['roads'] if row['edge_id'] in primary_ids]
+    overview = [row for row in editable if row['edge_id'] in primary_ids]
     return {**geometry, 'roads': editable, 'context': [*geometry['context'], *background],
             'overview_roads': overview}
 
@@ -219,7 +325,10 @@ def map_selection(event, geometry):
     objects = event.get('selection', {}).get('objects', {})
     for name in ('Semáforos', 'Vias', 'Travessias'):
         layer, key, field = MAP_OBJECTS[name]
-        for picked in objects.get(layer, []):
+        picks = objects.get(layer, [])
+        if key == 'roads':
+            picks = [*picks, *objects.get(VEHICLE_ENTRY_LAYER, [])]
+        for picked in picks:
             picked = {**picked.get('properties', {}), **picked}
             for row in geometry[key]:
                 if picked.get(field) == row[field]:
@@ -290,14 +399,17 @@ def render_map_search(geometry, namespace, focus, focus_object):
 def configuration_deck(geometry, crossing, selected, *, locate=False):
     roads = []
     arrows = []
+    entries = []
     for row in geometry['roads']:
         focused = row['edge_id'] == selected.get('edge_id')
         controlled = selected.get('kind') == 'signal' and selected.get('tls_id') in row['controllers']
-        roads.append({**{k: row[k] for k in ('kind','edge_id','crossing','path','title','description','controllers')},
-                      'color': [37, 99, 235] if focused else [14, 165, 164] if controlled else [71,105,130,150],
-                      'width': 10 if focused else 9 if controlled else 8})
+        roads.append({**{k: row[k] for k in ('kind','edge_id','crossing','path','title','description','controllers','width')},
+                      'color': [37, 99, 235, 215] if focused else [14, 165, 164, 185] if controlled else [43, 106, 170, 145]})
         if row['direction_polygon']:
             arrows.append({'polygon': row['direction_polygon']})
+        entries.append({'edge_id': row['edge_id'], 'position': row['path'][0],
+                        'title': 'Ponto de entrada de veículos',
+                        'description': f"{row['title']} · Clique para ajustar o volume"})
     # A vista inicial e os objetos exibidos nao dependem da selecao. O clique
     # altera somente o destaque/painel, preservando o enquadramento do usuario.
     local = geometry['signals']
@@ -313,7 +425,9 @@ def configuration_deck(geometry, crossing, selected, *, locate=False):
         for _, collection, field in MAP_OBJECTS.values():
             item = next((r for r in geometry[collection] if r[field] == selected.get(field)), None)
             if item:
-                if 'position' in item:
+                if collection == 'roads':
+                    center = item['path'][0]
+                elif 'position' in item:
                     center = item['position']
                 else:
                     path = item['path']
@@ -334,7 +448,9 @@ def configuration_deck(geometry, crossing, selected, *, locate=False):
             pdk.Layer('PathLayer', geometry['context'], id='configuration-context', get_path='path',
                       get_color=[148,163,184,90], get_width=1, width_units="'pixels'"),
             pdk.Layer('PathLayer', roads, id='configuration-roads', get_path='path', get_color='color',
-                      get_width='width', width_units="'pixels'", pickable=True, auto_highlight=True),
+                      get_width='width', width_units="'meters'", width_scale=.5,
+                      width_min_pixels=4, width_max_pixels=8, joint_rounded=True,
+                      pickable=True, auto_highlight=True),
             # Icone e vias afetadas pertencem ao mesmo objeto GeoJSON. A selecao
             # nativa realca todos os poligonos desse controlador, sem trocar o JSON.
             # Alpha 1 mantem os corredores invisiveis ate serem selecionados.
@@ -345,6 +461,10 @@ def configuration_deck(geometry, crossing, selected, *, locate=False):
                       _sub_layer_props={'polygons-fill': {'pickable': False}}),
             pdk.Layer('PolygonLayer', arrows, id='configuration-directions', get_polygon='polygon',
                       get_fill_color=[14, 110, 135], stroked=False),
+            pdk.Layer('ScatterplotLayer', entries, id=VEHICLE_ENTRY_LAYER, get_position='position',
+                      radius_units="'pixels'", get_radius=6, get_fill_color=[194, 65, 12],
+                      stroked=True, get_line_color=[255, 255, 255], line_width_min_pixels=2,
+                      pickable=True, auto_highlight=True),
             pdk.Layer('PathLayer', pedestrians, id='configuration-pedestrians', get_path='path',
                       get_color='color', get_width=5, width_units="'pixels'", pickable=True, auto_highlight=True),
             pdk.Layer('ScatterplotLayer', pedestrian_ends, id='configuration-crossing-ends', get_position='position',
@@ -502,7 +622,7 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
                     visible_ids = set(edge_ids)
     geometry = configuration_geometry(network, Path(network).stat().st_mtime_ns,
         tuple((t['tls_id'], t['name']) for t in base['targets']), details, ped_defaults if enabled else [],
-        edge_ids)
+        edge_ids, tuple(sorted(primary_ids)))
     crossings = list(dict.fromkeys(t['name'] for t in base['targets']))
     selected_key = namespace + '_selected'
     if geometry:
@@ -551,7 +671,8 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
             located = st.session_state.get(namespace + '_located', {})
             st.pydeck_chart(configuration_deck(geometry, None, located, locate=bool(located)), key=chart_key,
                             height=520, on_select=picked, selection_mode='single-object')
-            st.caption('Vias destacadas podem ser editadas. © OpenStreetMap · © CARTO')
+            st.caption(':orange[●] **Entrada de veículos** · Os carros entram nesse ponto quando há volume configurado. '
+                       '© OpenStreetMap · © CARTO')
         else:
             st.info('Esta rede não tem localização geográfica disponível.')
 
@@ -599,6 +720,9 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
 
     # Os editores alteram o rascunho da sessão. A coleta para a execução inclui toda a rede.
     road_table, pedestrian_table = road_editor(), pedestrian_flows()
+    if geometry:
+        road_table.attrs['departure_points'] = {
+            row['edge_id']: row['departure'] for row in geometry['roads'] if row['departure'] is not None}
     if len(visible_ids) < len(edge_ids):
         hidden_flow = ~road_table['from_edge'].isin(visible_ids) & road_table['vehicles_per_hour'].gt(0)
         if hidden_flow.any():

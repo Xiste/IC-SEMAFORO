@@ -23663,9 +23663,6 @@
     <edge id=":2042693016_10" function="internal">
         <lane id=":2042693016_10_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="11.11" length="14.44" width="3.20" shape="4790.13,1849.03 4804.02,1845.08" />
     </edge>
-    <edge id=":2042693016_11" function="internal">
-        <lane id=":2042693016_11_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.05" length="14.25" width="3.20" shape="4790.13,1849.03 4794.00,1848.52 4797.12,1849.36 4799.48,1851.55 4801.09,1855.09" />
-    </edge>
     <edge id=":2042693016_2" function="internal">
         <lane id=":2042693016_2_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="7.99" length="14.21" width="3.20" shape="4798.02,1855.99 4797.47,1852.14 4798.28,1849.03 4800.46,1846.68 4804.02,1845.08" />
     </edge>
@@ -23674,9 +23671,6 @@
     </edge>
     <edge id=":2042693016_4" function="internal">
         <lane id=":2042693016_4_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="11.11" length="14.46" shape="4804.90,1848.16 4790.99,1852.11" />
-    </edge>
-    <edge id=":2042693016_5" function="internal">
-        <lane id=":2042693016_5_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.02" length="14.23" width="3.20" shape="4804.90,1848.16 4801.05,1848.70 4797.94,1847.87 4795.58,1845.68 4793.97,1842.12" />
     </edge>
     <edge id=":2042693016_6" function="internal">
         <lane id=":2042693016_6_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="6.53" length="9.08" width="3.20" shape="4797.04,1841.23 4798.07,1843.50 4799.57,1844.90 4801.56,1845.43 4804.02,1845.08" />
@@ -23771,9 +23765,6 @@
     <edge id=":FAM_RONDON_BENJAMIM_JUNCTION_4" function="internal">
         <lane id=":FAM_RONDON_BENJAMIM_JUNCTION_4_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="15.33" length="47.50" shape="4046.16,3963.65 4035.27,3952.12 4029.74,3940.81 4029.56,3929.72 4032.98,3922.53" />
     </edge>
-    <edge id=":FAM_RONDON_BENJAMIM_JUNCTION_5" function="internal">
-        <lane id=":FAM_RONDON_BENJAMIM_JUNCTION_5_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="4.86" length="9.97" width="3.20" shape="4046.16,3963.65 4045.23,3960.72 4045.63,3958.85 4047.36,3958.05 4050.42,3958.32" />
-    </edge>
     <edge id=":FAM_RONDON_BENJAMIM_JUNCTION_7" function="internal">
         <lane id=":FAM_RONDON_BENJAMIM_JUNCTION_7_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="12.59" length="35.07" width="3.20" shape="4045.51,3926.72 4037.40,3935.68 4029.24,3940.05 4021.02,3939.83 4016.26,3937.05" />
     </edge>
@@ -23785,9 +23776,6 @@
     </edge>
     <edge id=":8064774394_4" function="internal">
         <lane id=":8064774394_4_0" index="0" disallow="tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="5.78" length="9.15" width="3.20" shape="4192.42,4078.30 4194.31,4076.38 4194.83,4074.57 4194.01,4072.88 4191.82,4071.30" />
-    </edge>
-    <edge id=":FAM_RONDON_BENJAMIM_JUNCTION_14" function="internal">
-        <lane id=":FAM_RONDON_BENJAMIM_JUNCTION_14_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="6.26" length="18.19" width="3.20" shape="4008.82,3923.19 4014.23,3924.67 4016.69,3927.13 4016.20,3930.57 4012.75,3935.00" />
     </edge>
     <edge id=":FAM_RONDON_BENJAMIM_JUNCTION_15" function="internal">
         <lane id=":FAM_RONDON_BENJAMIM_JUNCTION_15_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.42" length="12.23" width="3.20" shape="4009.87,3956.17 4011.78,3953.00 4011.86,3949.63 4010.10,3946.06 4009.28,3945.21" />
@@ -23955,8 +23943,8 @@
         <lane id=":FAM_RONDON_PARANA_28_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="12.23" length="18.09" shape="3649.92,3562.65 3654.84,3554.33 3660.72,3548.29" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_4" function="internal">
-        <lane id=":FAM_RONDON_PARANA_4_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.56" length="17.40" width="3.20" shape="3647.01,3579.37 3646.86,3568.26 3650.01,3562.56" />
-        <lane id=":FAM_RONDON_PARANA_4_1" index="1" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.02" length="17.40" width="3.20" shape="3647.01,3579.37 3646.88,3569.71 3649.78,3564.46 3651.26,3564.25" />
+        <lane id=":FAM_RONDON_PARANA_4_0" index="0" allow="emergency" speed="8.56" length="17.40" width="3.20" shape="3647.01,3579.37 3646.86,3568.26 3650.01,3562.56" />
+        <lane id=":FAM_RONDON_PARANA_4_1" index="1" allow="emergency" speed="8.02" length="17.40" width="3.20" shape="3647.01,3579.37 3646.88,3569.71 3649.78,3564.46 3651.26,3564.25" />
     </edge>
     <edge id=":SALOMAO_JOAO_PEREIRA_0" function="internal">
         <lane id=":SALOMAO_JOAO_PEREIRA_0_0" index="0" disallow="tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="6.50" length="14.18" shape="4146.77,2241.91 4141.80,2243.51 4139.37,2245.41 4139.49,2247.62 4142.15,2250.13" />
@@ -24126,16 +24114,16 @@
         <lane id=":FAM_RONDON_PARANA_15_1" index="1" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="16.67" length="24.53" width="3.20" shape="3650.25,3547.45 3664.69,3567.23" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_18" function="internal">
-        <lane id=":FAM_RONDON_PARANA_18_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="7.39" length="17.28" width="3.20" shape="3650.25,3547.45 3650.38,3555.52 3647.96,3559.90 3644.39,3560.40" />
-        <lane id=":FAM_RONDON_PARANA_18_1" index="1" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="6.76" length="17.28" width="3.20" shape="3650.25,3547.45 3650.31,3554.07 3648.30,3557.66 3644.23,3558.21 3641.42,3557.07" />
+        <lane id=":FAM_RONDON_PARANA_18_0" index="0" allow="emergency" speed="7.39" length="17.28" width="3.20" shape="3650.25,3547.45 3650.38,3555.52 3647.96,3559.90 3644.39,3560.40" />
+        <lane id=":FAM_RONDON_PARANA_18_1" index="1" allow="emergency" speed="6.76" length="17.28" width="3.20" shape="3650.25,3547.45 3650.31,3554.07 3648.30,3557.66 3644.23,3558.21 3641.42,3557.07" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_20" function="internal">
         <lane id=":FAM_RONDON_PARANA_20_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="16.67" length="24.39" width="3.20" shape="3647.66,3549.31 3662.05,3569.04" />
         <lane id=":FAM_RONDON_PARANA_20_1" index="1" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="16.67" length="24.39" width="3.20" shape="3645.06,3551.18 3659.42,3570.85" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_29" function="internal">
-        <lane id=":FAM_RONDON_PARANA_29_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.56" length="18.37" width="3.20" shape="3650.01,3562.56 3650.19,3562.24 3657.02,3561.29 3667.33,3565.42" />
-        <lane id=":FAM_RONDON_PARANA_29_1" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="8.02" length="14.17" width="3.20" shape="3651.26,3564.25 3655.72,3563.64 3664.69,3567.23" />
+        <lane id=":FAM_RONDON_PARANA_29_0" index="0" allow="emergency" speed="8.56" length="18.37" width="3.20" shape="3650.01,3562.56 3650.19,3562.24 3657.02,3561.29 3667.33,3565.42" />
+        <lane id=":FAM_RONDON_PARANA_29_1" index="0" allow="emergency" speed="8.02" length="14.17" width="3.20" shape="3651.26,3564.25 3655.72,3563.64 3664.69,3567.23" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_3" function="internal">
         <lane id=":FAM_RONDON_PARANA_3_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="12.23" length="17.40" shape="3647.01,3579.37 3646.33,3572.65 3649.49,3563.37 3649.92,3562.65" />
@@ -24144,8 +24132,8 @@
         <lane id=":FAM_RONDON_PARANA_30_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="12.19" length="18.18" shape="3646.84,3563.22 3641.69,3571.47 3635.80,3577.53" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_31" function="internal">
-        <lane id=":FAM_RONDON_PARANA_31_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="7.39" length="9.48" width="3.20" shape="3644.39,3560.40 3643.00,3560.59 3635.50,3557.60" />
-        <lane id=":FAM_RONDON_PARANA_31_1" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="6.76" length="3.59" width="3.20" shape="3641.42,3557.07 3638.09,3555.71" />
+        <lane id=":FAM_RONDON_PARANA_31_0" index="0" allow="emergency" speed="7.39" length="9.48" width="3.20" shape="3644.39,3560.40 3643.00,3560.59 3635.50,3557.60" />
+        <lane id=":FAM_RONDON_PARANA_31_1" index="0" allow="emergency" speed="6.76" length="3.59" width="3.20" shape="3641.42,3557.07 3638.09,3555.71" />
     </edge>
     <edge id=":FAM_RONDON_PARANA_6" function="internal">
         <lane id=":FAM_RONDON_PARANA_6_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="22.23" length="24.51" width="3.20" shape="3649.65,3577.56 3635.50,3557.60" />
@@ -25056,10 +25044,6 @@
     <edge id=":FAM_RONDON_NITEROI_JUNCTION_4" function="internal">
         <lane id=":FAM_RONDON_NITEROI_JUNCTION_4_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="13.70" length="30.11" shape="3308.00,2686.38 3308.04,2680.71 3310.64,2674.81 3315.79,2668.69 3323.50,2662.34" />
     </edge>
-    <edge id=":FAM_RONDON_NITEROI_JUNCTION_5" function="internal">
-        <lane id=":FAM_RONDON_NITEROI_JUNCTION_5_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="5.77" length="12.80" shape="3308.00,2686.38 3309.67,2682.02 3311.92,2680.19 3314.73,2680.88 3318.11,2684.11" />
-        <lane id=":FAM_RONDON_NITEROI_JUNCTION_5_1" index="1" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="4.94" length="12.80" shape="3308.00,2686.38 3309.16,2683.37 3310.71,2682.10 3312.65,2682.58 3314.99,2684.81" />
-    </edge>
     <edge id=":FAM_RONDON_NITEROI_JUNCTION_7" function="internal">
         <lane id=":FAM_RONDON_NITEROI_JUNCTION_7_0" index="0" disallow="pedestrian tram rail_urban rail rail_electric rail_fast ship container cable_car subway aircraft wheelchair scooter drone" speed="5.53" length="7.69" shape="3318.23,2658.84 3319.28,2661.28 3320.51,2662.67 3321.92,2663.02 3323.50,2662.34" />
     </edge>
@@ -25194,18 +25178,18 @@
         <phase duration="4" state="rrryy" />
     </tlLogic>
     <tlLogic id="2042693016" type="static" programID="0" offset="0">
-        <phase duration="13" state="GGGrrrrrrrrr" />
-        <phase duration="3" state="yyyrrrrrrrrr" />
-        <phase duration="5" state="rrrrrrrrrrrr" />
-        <phase duration="15" state="rrrGGGrrrrrr" />
-        <phase duration="3" state="rrryyyrrrrrr" />
-        <phase duration="5" state="rrrrrrrrrrrr" />
-        <phase duration="15" state="rrrrrrGGGrrr" />
-        <phase duration="3" state="rrrrrryyyrrr" />
-        <phase duration="5" state="rrrrrrrrrrrr" />
-        <phase duration="15" state="rrrrrrrrrGGG" />
-        <phase duration="3" state="rrrrrrrrryyy" />
-        <phase duration="5" state="rrrrrrrrrrrr" />
+        <phase duration="13" state="GGGrrrrrrr" />
+        <phase duration="3" state="yyyrrrrrrr" />
+        <phase duration="5" state="rrrrrrrrrr" />
+        <phase duration="15" state="rrrGGrrrrr" />
+        <phase duration="3" state="rrryyrrrrr" />
+        <phase duration="5" state="rrrrrrrrrr" />
+        <phase duration="15" state="rrrrrGGGrr" />
+        <phase duration="3" state="rrrrryyyrr" />
+        <phase duration="5" state="rrrrrrrrrr" />
+        <phase duration="15" state="rrrrrrrrGG" />
+        <phase duration="3" state="rrrrrrrryy" />
+        <phase duration="5" state="rrrrrrrrrr" />
     </tlLogic>
     <tlLogic id="2042693107" type="static" programID="0" offset="0">
         <phase duration="13" state="GGGrrrrrrrrr" />
@@ -25341,7 +25325,7 @@
         <phase duration="5"  state="rrrrrrrrrrrrrrrrr" />
     </tlLogic>
     <tlLogic id="FAM_RONDON_BENJAMIM" type="static" programID="current" offset="0">
-        <phase duration="1" state="OOOOoooooOOOOOoooorrrrrr" />
+        <phase duration="1" state="OOOOooooOOOOOooorrrrrr" />
     </tlLogic>
     <tlLogic id="FAM_RONDON_RIO_DE_JANEIRO" type="static" programID="current" offset="0">
         <phase duration="1" state="OOOOOOOOrr" />
@@ -25350,7 +25334,7 @@
         <phase duration="1" state="ooooorrr" />
     </tlLogic>
     <tlLogic id="FAM_RONDON_NITEROI" type="static" programID="current" offset="0">
-        <phase duration="1" state="OOOOooooOOOOooooorr" />
+        <phase duration="1" state="OOOOooOOOOooooorr" />
     </tlLogic>
     <junction id="10756697425" type="priority" x="4080.12" y="3878.44" incLanes="666324302#4_0" intLanes=":10756697425_0_0 :10756697425_1_0" shape="4084.69,3874.81 4082.09,3872.95 4080.43,3874.49 4079.53,3874.80 4078.58,3874.80 4077.57,3874.48 4076.52,3873.85 4074.64,3876.45 4076.19,3878.12 4076.50,3879.03 4076.49,3879.98 4076.18,3880.99 4075.56,3882.05 4078.16,3883.92">
         <request index="0" response="00" foes="00" cont="0" />
@@ -28805,19 +28789,17 @@
         <request index="0" response="00" foes="00" cont="0" />
         <request index="1" response="00" foes="00" cont="0" />
     </junction>
-    <junction id="2042693016" type="traffic_light" x="4797.53" y="1848.62" incLanes="-647043774#0_0 659117881_0 616180216_0 -647043773#0_0" intLanes=":2042693016_0_0 :2042693016_1_0 :2042693016_2_0 :2042693016_3_0 :2042693016_4_0 :2042693016_5_0 :2042693016_6_0 :2042693016_7_0 :2042693016_8_0 :2042693016_9_0 :2042693016_10_0 :2042693016_11_0" shape="4796.49,1856.44 4802.63,1854.64 4802.43,1852.39 4802.75,1851.49 4803.34,1850.74 4804.20,1850.14 4805.35,1849.69 4803.57,1843.55 4801.30,1843.73 4800.39,1843.41 4799.63,1842.81 4799.03,1841.93 4798.58,1840.78 4792.43,1842.57 4792.63,1844.82 4792.31,1845.72 4791.72,1846.46 4790.85,1847.05 4789.70,1847.49 4791.43,1853.65 4793.73,1853.47 4794.65,1853.80 4795.42,1854.40 4796.03,1855.28">
-        <request index="0"  response="000000000000" foes="000100010000" cont="0" />
-        <request index="1"  response="000000000000" foes="111100110000" cont="0" />
-        <request index="2"  response="000111000000" foes="110111110000" cont="0" />
-        <request index="3"  response="000010000000" foes="100010000000" cont="0" />
-        <request index="4"  response="000110000111" foes="100110000111" cont="0" />
-        <request index="5"  response="011110000110" foes="111110000110" cont="0" />
-        <request index="6"  response="000000000000" foes="010000000100" cont="0" />
-        <request index="7"  response="000000000000" foes="110000111100" cont="0" />
-        <request index="8"  response="000000000011" foes="110000110111" cont="0" />
-        <request index="9"  response="000000000010" foes="000000100010" cont="0" />
-        <request index="10" response="000111000110" foes="000111100110" cont="0" />
-        <request index="11" response="000110111110" foes="000110111110" cont="0" />
+    <junction id="2042693016" type="traffic_light" x="4797.53" y="1848.62" incLanes="-647043774#0_0 659117881_0 616180216_0 -647043773#0_0" intLanes=":2042693016_0_0 :2042693016_1_0 :2042693016_2_0 :2042693016_3_0 :2042693016_4_0 :2042693016_6_0 :2042693016_7_0 :2042693016_8_0 :2042693016_9_0 :2042693016_10_0" shape="4796.49,1856.44 4802.63,1854.64 4802.43,1852.39 4802.75,1851.49 4803.34,1850.74 4804.20,1850.14 4805.35,1849.69 4803.57,1843.55 4801.30,1843.73 4800.39,1843.41 4799.63,1842.81 4799.03,1841.93 4798.58,1840.78 4792.43,1842.57 4792.63,1844.82 4792.31,1845.72 4791.72,1846.46 4790.85,1847.05 4789.70,1847.49 4791.43,1853.65 4793.73,1853.47 4794.65,1853.80 4795.42,1854.40 4796.03,1855.28">
+        <request index="0"  response="0000000000" foes="0010010000" cont="0" />
+        <request index="1"  response="0000000000" foes="1110010000" cont="0" />
+        <request index="2"  response="0011100000" foes="1011110000" cont="0" />
+        <request index="3"  response="0001000000" foes="0001000000" cont="0" />
+        <request index="4"  response="0011000111" foes="0011000111" cont="0" />
+        <request index="5"  response="0000000000" foes="1000000100" cont="0" />
+        <request index="6"  response="0000000000" foes="1000011100" cont="0" />
+        <request index="7"  response="0000000011" foes="1000010111" cont="0" />
+        <request index="8"  response="0000000010" foes="0000000010" cont="0" />
+        <request index="9" response="0011100110" foes="0011100110" cont="0" />
     </junction>
     <junction id="2042693029" type="priority" x="2965.52" y="1870.48" incLanes="303790003#3_0 -30665279#5_0 30665279#4_0" intLanes=":2042693029_0_0 :2042693029_1_0 :2042693029_2_0 :2042693029_3_0 :2042693029_9_0 :2042693029_10_0 :2042693029_6_0 :2042693029_7_0 :2042693029_11_0" shape="2969.21,1876.93 2971.58,1874.77 2970.36,1872.74 2970.23,1871.73 2970.42,1870.72 2970.93,1869.72 2971.75,1868.71 2967.20,1864.22 2965.32,1865.49 2964.38,1865.65 2963.45,1865.49 2962.51,1865.02 2961.57,1864.23 2959.30,1866.48 2960.54,1868.37 2960.68,1869.32 2960.50,1870.26 2960.01,1871.20 2959.20,1872.15 2963.65,1876.75 2965.54,1875.53 2966.48,1875.40 2967.40,1875.59 2968.31,1876.10">
         <request index="0" response="000001000" foes="100001000" cont="0" />
@@ -33367,31 +33349,29 @@
     <junction id="2042693128" type="dead_end" x="4390.32" y="1758.99" incLanes="659117933#east_0" intLanes="" shape="4390.32,1758.99 4389.53,1755.89 4390.32,1758.99" />
     <junction id="2963614077" type="dead_end" x="4741.74" y="1657.39" incLanes="-616180216_0" intLanes="" shape="4741.74,1657.39 4738.67,1658.29 4741.74,1657.39" />
     <junction id="338955633" type="dead_end" x="4911.42" y="2240.92" incLanes="647043774#1_0" intLanes="" shape="4911.42,2240.92 4914.50,2240.06 4911.42,2240.92" />
-    <junction id="FAM_RONDON_BENJAMIM_JUNCTION" type="traffic_light" x="4026.91" y="3938.91" incLanes="FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272391#0.1_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.152937136#3.1_0 152937136#3_0 152937136#3_1 152937136#3_2 152937136#3_3 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272391#0.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.152937136#3.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.666324302#5.1_0 666324302#5_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.666324302#5.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272393#0.1_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156717163#3.1_0 1156717163#3_0 1156717163#3_1 1156717163#3_2 1156717163#3_3 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272393#0.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156717163#3.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.853751181#0.1_0 853751181#0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.853751181#0.0_0 :FAM_RONDON_BENJAMIM_JUNCTION_w5_0 :FAM_RONDON_BENJAMIM_JUNCTION_w1_0 :FAM_RONDON_BENJAMIM_JUNCTION_w2_0 :FAM_RONDON_BENJAMIM_JUNCTION_w3_0 :FAM_RONDON_BENJAMIM_JUNCTION_w4_0 :FAM_RONDON_BENJAMIM_JUNCTION_w0_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_18_0 :FAM_RONDON_BENJAMIM_JUNCTION_5_0 :FAM_RONDON_BENJAMIM_JUNCTION_19_0 :FAM_RONDON_BENJAMIM_JUNCTION_20_0 :FAM_RONDON_BENJAMIM_JUNCTION_8_0 :FAM_RONDON_BENJAMIM_JUNCTION_21_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_14_0 :FAM_RONDON_BENJAMIM_JUNCTION_22_0 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_23_0 :FAM_RONDON_BENJAMIM_JUNCTION_c0_0 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0 :FAM_RONDON_BENJAMIM_JUNCTION_c3_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" shape="4030.36,3952.62 4032.34,3951.79 4039.17,3972.40 4057.42,3949.57 4057.70,3949.01 4058.26,3946.73 4048.18,3929.95 4047.25,3928.18 4046.80,3927.66 4033.43,3917.91 4032.21,3918.44 4030.23,3918.12 4018.40,3913.62 4016.71,3914.32 4016.15,3914.72 4007.77,3924.40 4011.45,3927.66 4014.19,3930.27 4015.99,3932.21 4016.85,3933.49 4016.77,3934.11 4015.75,3934.07 4015.27,3935.93 4015.75,3935.86 4015.63,3935.58 4015.26,3935.15 4014.64,3934.55 4013.79,3933.79 4005.47,3943.51 4005.21,3945.03 4005.92,3946.89 4008.69,3955.09 4011.05,3957.25 4018.93,3959.43 4020.85,3959.98">
-        <request index="0" response="010001000000000000000000" foes="010001111100000010000000" cont="0" />
-        <request index="1" response="010001000000000000000000" foes="010001111100000010000000" cont="0" />
-        <request index="2" response="010001000000000000000000" foes="010001111100000010000000" cont="0" />
-        <request index="3" response="010001000000000000000000" foes="010001111100000010000000" cont="0" />
-        <request index="4" response="000101000011111000000000" foes="000101110011111110000000" cont="1" />
-        <request index="5" response="000011100011110000000000" foes="000011100011110000000000" cont="0" />
-        <request index="6" response="000110000011110000000000" foes="000110000011110000000000" cont="1" />
-        <request index="7" response="010100010011110000011111" foes="010100010111110000011111" cont="1" />
-        <request index="8" response="000100010000001000010000" foes="000100010000001000010000" cont="0" />
-        <request index="9" response="001100000000000000000000" foes="001100010000000100010000" cont="1" />
-        <request index="10" response="001010000000000000000000" foes="001010110000000011110000" cont="0" />
-        <request index="11" response="001010000000000000000000" foes="001010110000000011110000" cont="0" />
-        <request index="12" response="001010000000000000000000" foes="001010110000000011110000" cont="0" />
-        <request index="13" response="001010000000000000000000" foes="001010110000000011110000" cont="0" />
-        <request index="14" response="011000000000000010001111" foes="011000000000000010001111" cont="0" />
-        <request index="15" response="110000000000000000001111" foes="110000000000000000001111" cont="1" />
-        <request index="16" response="100100000011111000011111" foes="100100000011111110011111" cont="0" />
-        <request index="17" response="100010000011110000011111" foes="100010000011110000111111" cont="1" />
-        <request index="18" response="000000000000000000000000" foes="000000000000000000111111" cont="0" />
-        <request index="19" response="000000000000000000000000" foes="000000100011110001100000" cont="0" />
-        <request index="20" response="000000000000000000000000" foes="000000010000001111010000" cont="0" />
-        <request index="21" response="000000000000000000000000" foes="000000000111111000000000" cont="0" />
-        <request index="22" response="000000000000000000000000" foes="000000001100000010001111" cont="0" />
-        <request index="23" response="000000000000000000000000" foes="000000111000000000000000" cont="0" />
+    <junction id="FAM_RONDON_BENJAMIM_JUNCTION" type="traffic_light" x="4026.91" y="3938.91" incLanes="FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272391#0.1_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.152937136#3.1_0 152937136#3_0 152937136#3_1 152937136#3_2 152937136#3_3 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272391#0.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.152937136#3.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.666324302#5.1_0 666324302#5_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.666324302#5.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272393#0.1_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156717163#3.1_0 1156717163#3_0 1156717163#3_1 1156717163#3_2 1156717163#3_3 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156272393#0.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.1156717163#3.0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.853751181#0.1_0 853751181#0_0 FAM_RONDON_BENJAMIM_JUNCTION.ped.853751181#0.0_0 :FAM_RONDON_BENJAMIM_JUNCTION_w5_0 :FAM_RONDON_BENJAMIM_JUNCTION_w1_0 :FAM_RONDON_BENJAMIM_JUNCTION_w2_0 :FAM_RONDON_BENJAMIM_JUNCTION_w3_0 :FAM_RONDON_BENJAMIM_JUNCTION_w4_0 :FAM_RONDON_BENJAMIM_JUNCTION_w0_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_18_0 :FAM_RONDON_BENJAMIM_JUNCTION_19_0 :FAM_RONDON_BENJAMIM_JUNCTION_20_0 :FAM_RONDON_BENJAMIM_JUNCTION_8_0 :FAM_RONDON_BENJAMIM_JUNCTION_21_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_22_0 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_23_0 :FAM_RONDON_BENJAMIM_JUNCTION_c0_0 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0 :FAM_RONDON_BENJAMIM_JUNCTION_c3_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" shape="4030.36,3952.62 4032.34,3951.79 4039.17,3972.40 4057.42,3949.57 4057.70,3949.01 4058.26,3946.73 4048.18,3929.95 4047.25,3928.18 4046.80,3927.66 4033.43,3917.91 4032.21,3918.44 4030.23,3918.12 4018.40,3913.62 4016.71,3914.32 4016.15,3914.72 4007.77,3924.40 4011.45,3927.66 4014.19,3930.27 4015.99,3932.21 4016.85,3933.49 4016.77,3934.11 4015.75,3934.07 4015.27,3935.93 4015.75,3935.86 4015.63,3935.58 4015.26,3935.15 4014.64,3934.55 4013.79,3933.79 4005.47,3943.51 4005.21,3945.03 4005.92,3946.89 4008.69,3955.09 4011.05,3957.25 4018.93,3959.43 4020.85,3959.98">
+        <request index="0" response="0100010000000000000000" foes="0100011110000001000000" cont="0" />
+        <request index="1" response="0100010000000000000000" foes="0100011110000001000000" cont="0" />
+        <request index="2" response="0100010000000000000000" foes="0100011110000001000000" cont="0" />
+        <request index="3" response="0100010000000000000000" foes="0100011110000001000000" cont="0" />
+        <request index="4" response="0001010001111100000000" foes="0001011101111111000000" cont="1" />
+        <request index="5" response="0001100001111000000000" foes="0001100001111000000000" cont="1" />
+        <request index="6" response="0101000101111000011111" foes="0101000101111000011111" cont="1" />
+        <request index="7" response="0001000100000100010000" foes="0001000100000100010000" cont="0" />
+        <request index="8" response="0011000000000000000000" foes="0011000100000010010000" cont="1" />
+        <request index="9" response="0010100000000000000000" foes="0010101100000001110000" cont="0" />
+        <request index="10" response="0010100000000000000000" foes="0010101100000001110000" cont="0" />
+        <request index="11" response="0010100000000000000000" foes="0010101100000001110000" cont="0" />
+        <request index="12" response="0010100000000000000000" foes="0010101100000001110000" cont="0" />
+        <request index="13" response="1100000000000000001111" foes="1100000000000000001111" cont="1" />
+        <request index="14" response="1001000001111100011111" foes="1001000001111111011111" cont="0" />
+        <request index="15" response="1000100001111000011111" foes="1000100001111000011111" cont="1" />
+        <request index="16" response="0000000000000000000000" foes="0000000000000000011111" cont="0" />
+        <request index="17" response="0000000000000000000000" foes="0000001001111000100000" cont="0" />
+        <request index="18" response="0000000000000000000000" foes="0000000100000111110000" cont="0" />
+        <request index="19" response="0000000000000000000000" foes="0000000001111100000000" cont="0" />
+        <request index="20" response="0000000000000000000000" foes="0000000010000001001111" cont="0" />
+        <request index="21" response="0000000000000000000000" foes="0000001110000000000000" cont="0" />
     </junction>
     <junction id=":AFRICA_HOLANDA_16_0" type="internal" x="4442.11" y="2678.97" incLanes=":AFRICA_HOLANDA_2_0 30648920#3_0" intLanes=":AFRICA_HOLANDA_5_0 :AFRICA_HOLANDA_6_0 :AFRICA_HOLANDA_7_0 :AFRICA_HOLANDA_8_0 :AFRICA_HOLANDA_9_0 :AFRICA_HOLANDA_10_0 :AFRICA_HOLANDA_13_0 :AFRICA_HOLANDA_14_0" />
     <junction id=":AFRICA_HOLANDA_17_0" type="internal" x="4447.69" y="2675.73" incLanes=":AFRICA_HOLANDA_3_0 30648920#3_0 402968128#0_0 403166940#2_0" intLanes=":AFRICA_HOLANDA_4_0 :AFRICA_HOLANDA_9_0 :AFRICA_HOLANDA_14_0" />
@@ -33606,11 +33586,11 @@
     <junction id="8622218073.ped.965367672#2.1" type="dead_end" x="3320.25" y="2815.11" incLanes="" intLanes="" shape="3320.25,2815.11 3318.33,2814.56" />
     <junction id=":339121007_8_0" type="internal" x="3399.22" y="3178.45" incLanes=":339121007_0_0" intLanes=":339121007_5_0 :339121007_c0_0" />
     <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_18_0" type="internal" x="4032.98" y="3922.53" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_4_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_7_0 :FAM_RONDON_BENJAMIM_JUNCTION_8_0 :FAM_RONDON_BENJAMIM_JUNCTION_9_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_17_0 :FAM_RONDON_BENJAMIM_JUNCTION_c0_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0" />
-    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_19_0" type="internal" x="4053.43" y="3948.05" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_6_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_5_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_17_0 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0" />
-    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_20_0" type="internal" x="4016.26" y="3937.05" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_7_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_4_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_14_0 :FAM_RONDON_BENJAMIM_JUNCTION_15_0 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0" />
+    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_19_0" type="internal" x="4053.43" y="3948.05" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_6_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_17_0 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0" />
+    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_20_0" type="internal" x="4016.26" y="3937.05" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_7_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_4_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_15_0 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0" />
     <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_21_0" type="internal" x="4031.59" y="3921.52" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_9_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_4_0 :FAM_RONDON_BENJAMIM_JUNCTION_8_0 :FAM_RONDON_BENJAMIM_JUNCTION_16_0 :FAM_RONDON_BENJAMIM_JUNCTION_c2_0 :FAM_RONDON_BENJAMIM_JUNCTION_c3_0" />
-    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_22_0" type="internal" x="4009.28" y="3945.21" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_15_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_7_0 :FAM_RONDON_BENJAMIM_JUNCTION_14_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" />
-    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_23_0" type="internal" x="4047.03" y="3956.15" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_17_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_4_0 :FAM_RONDON_BENJAMIM_JUNCTION_5_0 :FAM_RONDON_BENJAMIM_JUNCTION_6_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" />
+    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_22_0" type="internal" x="4009.28" y="3945.21" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_15_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_7_0 :FAM_RONDON_BENJAMIM_JUNCTION_c4_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" />
+    <junction id=":FAM_RONDON_BENJAMIM_JUNCTION_23_0" type="internal" x="4047.03" y="3956.15" incLanes=":FAM_RONDON_BENJAMIM_JUNCTION_17_0" intLanes=":FAM_RONDON_BENJAMIM_JUNCTION_0_0 :FAM_RONDON_BENJAMIM_JUNCTION_0_1 :FAM_RONDON_BENJAMIM_JUNCTION_0_2 :FAM_RONDON_BENJAMIM_JUNCTION_0_3 :FAM_RONDON_BENJAMIM_JUNCTION_4_0 :FAM_RONDON_BENJAMIM_JUNCTION_6_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_0 :FAM_RONDON_BENJAMIM_JUNCTION_10_1 :FAM_RONDON_BENJAMIM_JUNCTION_10_2 :FAM_RONDON_BENJAMIM_JUNCTION_10_3 :FAM_RONDON_BENJAMIM_JUNCTION_c1_0 :FAM_RONDON_BENJAMIM_JUNCTION_c5_0" />
     <junction id="FAM_RIO_NE.ped.1156717163#1.0" type="dead_end" x="3742.44" y="3691.64" incLanes="" intLanes="" shape="3742.44,3691.64 3743.22,3689.80" />
     <junction id="FAM_RIO_NE.ped.1156717163#1.1" type="dead_end" x="3758.27" y="3678.15" incLanes="" intLanes="" shape="3758.27,3678.15 3760.21,3677.67" />
     <junction id="FAM_RIO_SW.ped.1156272393#5.0" type="dead_end" x="3766.42" y="3717.58" incLanes="" intLanes="" shape="3766.42,3717.58 3765.61,3719.41" />
@@ -33746,26 +33726,24 @@
         <request index="14" response="0000000000110000" foes="0000011001111110" cont="0" />
         <request index="15" response="0000010000100001" foes="0000010000100001" cont="0" />
     </junction>
-    <junction id="FAM_RONDON_NITEROI_JUNCTION" type="traffic_light" x="3308.64" y="2672.86" incLanes="931572689_0 931572689_1 931572689_2 931572689_3 597213618.ped.1156717177#0.1_0 597213618.ped.1156717177#0.0_0 930831032#1_0 930831032#1_1 930831032#1_2 930831032#1_3 338686240.ped.30622933#11.1_0 30622933#11_0 338686240.ped.30622933#11.0_0 :FAM_RONDON_NITEROI_JUNCTION_w1_0 :FAM_RONDON_NITEROI_JUNCTION_w3_0" intLanes=":FAM_RONDON_NITEROI_JUNCTION_0_0 :FAM_RONDON_NITEROI_JUNCTION_0_1 :FAM_RONDON_NITEROI_JUNCTION_0_2 :FAM_RONDON_NITEROI_JUNCTION_0_3 :FAM_RONDON_NITEROI_JUNCTION_4_0 :FAM_RONDON_NITEROI_JUNCTION_5_0 :FAM_RONDON_NITEROI_JUNCTION_5_1 :FAM_RONDON_NITEROI_JUNCTION_7_0 :FAM_RONDON_NITEROI_JUNCTION_8_0 :FAM_RONDON_NITEROI_JUNCTION_8_1 :FAM_RONDON_NITEROI_JUNCTION_8_2 :FAM_RONDON_NITEROI_JUNCTION_8_3 :FAM_RONDON_NITEROI_JUNCTION_12_0 :FAM_RONDON_NITEROI_JUNCTION_12_1 :FAM_RONDON_NITEROI_JUNCTION_14_0 :FAM_RONDON_NITEROI_JUNCTION_15_0 :FAM_RONDON_NITEROI_JUNCTION_15_1 :FAM_RONDON_NITEROI_JUNCTION_c0_0 :FAM_RONDON_NITEROI_JUNCTION_c1_0" shape="3297.07,2688.84 3325.92,2682.35 3325.01,2678.15 3324.37,2674.70 3323.97,2672.00 3323.83,2670.04 3323.94,2668.84 3324.31,2668.39 3323.99,2666.41 3324.44,2663.64 3322.57,2661.04 3322.04,2661.24 3321.99,2661.06 3322.08,2660.69 3322.31,2660.13 3322.68,2659.38 3320.91,2658.45 3320.47,2659.03 3320.27,2659.09 3320.08,2658.99 3319.91,2658.75 3319.75,2658.35 3291.13,2667.61 3292.82,2677.66 3293.21,2679.62 3293.00,2682.31 3294.96,2684.84 3295.42,2684.78 3295.40,2685.15 3295.20,2685.79 3294.83,2686.69 3294.29,2687.86 3296.10,2688.72 3296.49,2688.14 3296.66,2688.08 3296.82,2688.17 3296.95,2688.43">
-        <request index="0" response="0000000000000000000" foes="0011111000000000000" cont="0" />
-        <request index="1" response="0000000000000000000" foes="0011111000000000000" cont="0" />
-        <request index="2" response="0000000000000000000" foes="0011111000000000000" cont="0" />
-        <request index="3" response="0000000000000000000" foes="0011111000000000000" cont="0" />
-        <request index="4" response="0100000111110000000" foes="0111100111110000000" cont="0" />
-        <request index="5" response="0011000111100000000" foes="0011000111100000000" cont="0" />
-        <request index="6" response="0011000111100000000" foes="0011000111100000000" cont="0" />
-        <request index="7" response="0100000000000000000" foes="0100100000000010000" cont="0" />
-        <request index="8" response="0000000000000000000" foes="0011100000001110000" cont="0" />
-        <request index="9" response="0000000000000000000" foes="0011100000001110000" cont="0" />
-        <request index="10" response="0000000000000000000" foes="0011100000001110000" cont="0" />
-        <request index="11" response="0000000000000000000" foes="0011100000001110000" cont="0" />
-        <request index="12" response="1000000000000001111" foes="1000000000000001111" cont="0" />
-        <request index="13" response="1000000000000001111" foes="1000000000000001111" cont="0" />
-        <request index="14" response="1100000111110011111" foes="1100000111110011111" cont="0" />
-        <request index="15" response="1000000111100011111" foes="1000000111101111111" cont="0" />
-        <request index="16" response="1000000111100011111" foes="1000000111101111111" cont="0" />
-        <request index="17" response="0000000000000000000" foes="0000100000010010000" cont="0" />
-        <request index="18" response="0000000000000000000" foes="0011111000000000000" cont="0" />
+    <junction id="FAM_RONDON_NITEROI_JUNCTION" type="traffic_light" x="3308.64" y="2672.86" incLanes="931572689_0 931572689_1 931572689_2 931572689_3 597213618.ped.1156717177#0.1_0 597213618.ped.1156717177#0.0_0 930831032#1_0 930831032#1_1 930831032#1_2 930831032#1_3 338686240.ped.30622933#11.1_0 30622933#11_0 338686240.ped.30622933#11.0_0 :FAM_RONDON_NITEROI_JUNCTION_w1_0 :FAM_RONDON_NITEROI_JUNCTION_w3_0" intLanes=":FAM_RONDON_NITEROI_JUNCTION_0_0 :FAM_RONDON_NITEROI_JUNCTION_0_1 :FAM_RONDON_NITEROI_JUNCTION_0_2 :FAM_RONDON_NITEROI_JUNCTION_0_3 :FAM_RONDON_NITEROI_JUNCTION_4_0 :FAM_RONDON_NITEROI_JUNCTION_7_0 :FAM_RONDON_NITEROI_JUNCTION_8_0 :FAM_RONDON_NITEROI_JUNCTION_8_1 :FAM_RONDON_NITEROI_JUNCTION_8_2 :FAM_RONDON_NITEROI_JUNCTION_8_3 :FAM_RONDON_NITEROI_JUNCTION_12_0 :FAM_RONDON_NITEROI_JUNCTION_12_1 :FAM_RONDON_NITEROI_JUNCTION_14_0 :FAM_RONDON_NITEROI_JUNCTION_15_0 :FAM_RONDON_NITEROI_JUNCTION_15_1 :FAM_RONDON_NITEROI_JUNCTION_c0_0 :FAM_RONDON_NITEROI_JUNCTION_c1_0" shape="3297.07,2688.84 3325.92,2682.35 3325.01,2678.15 3324.37,2674.70 3323.97,2672.00 3323.83,2670.04 3323.94,2668.84 3324.31,2668.39 3323.99,2666.41 3324.44,2663.64 3322.57,2661.04 3322.04,2661.24 3321.99,2661.06 3322.08,2660.69 3322.31,2660.13 3322.68,2659.38 3320.91,2658.45 3320.47,2659.03 3320.27,2659.09 3320.08,2658.99 3319.91,2658.75 3319.75,2658.35 3291.13,2667.61 3292.82,2677.66 3293.21,2679.62 3293.00,2682.31 3294.96,2684.84 3295.42,2684.78 3295.40,2685.15 3295.20,2685.79 3294.83,2686.69 3294.29,2687.86 3296.10,2688.72 3296.49,2688.14 3296.66,2688.08 3296.82,2688.17 3296.95,2688.43">
+        <request index="0" response="00000000000000000" foes="00111110000000000" cont="0" />
+        <request index="1" response="00000000000000000" foes="00111110000000000" cont="0" />
+        <request index="2" response="00000000000000000" foes="00111110000000000" cont="0" />
+        <request index="3" response="00000000000000000" foes="00111110000000000" cont="0" />
+        <request index="4" response="01000001111100000" foes="01111001111100000" cont="0" />
+        <request index="5" response="01000000000000000" foes="01001000000010000" cont="0" />
+        <request index="6" response="00000000000000000" foes="00111000000010000" cont="0" />
+        <request index="7" response="00000000000000000" foes="00111000000010000" cont="0" />
+        <request index="8" response="00000000000000000" foes="00111000000010000" cont="0" />
+        <request index="9" response="00000000000000000" foes="00111000000010000" cont="0" />
+        <request index="10" response="10000000000001111" foes="10000000000001111" cont="0" />
+        <request index="11" response="10000000000001111" foes="10000000000001111" cont="0" />
+        <request index="12" response="11000001111111111" foes="11000001111111111" cont="0" />
+        <request index="13" response="10000001111011111" foes="10000001111011111" cont="0" />
+        <request index="14" response="10000001111011111" foes="10000001111011111" cont="0" />
+        <request index="15" response="00000000000000000" foes="00001000000110000" cont="0" />
+        <request index="16" response="00000000000000000" foes="00111110000000000" cont="0" />
     </junction>
     <junction id="3391594553.ped.30620737#14.0" type="dead_end" x="2476.17" y="3917.83" incLanes="" intLanes="" shape="2476.17,3917.83 2477.24,3919.52" />
     <junction id="3391594553.ped.30620737#14.1" type="dead_end" x="2468.41" y="3922.77" incLanes="" intLanes="" shape="2468.41,3922.77 2467.34,3921.08" />
@@ -34889,9 +34867,8 @@
     <connection from="-616971271#3" to="-616971271#2" fromLane="0" toLane="0" via=":2042692453_1_0" tl="2042692453" linkIndex="1" dir="s" state="O" />
     <connection from="-616971271#3" to="659117905#1" fromLane="0" toLane="0" via=":2042692453_2_0" tl="2042692453" linkIndex="2" dir="l" state="o" />
     <connection from="-616971271#3" to="616971271#3" fromLane="0" toLane="0" via=":2042692453_3_0" tl="2042692453" linkIndex="3" dir="t" state="o" />
-    <connection from="-647043773#0" to="-616180216" fromLane="0" toLane="0" via=":2042693016_9_0" tl="2042693016" linkIndex="9" dir="r" state="o" />
-    <connection from="-647043773#0" to="-659117881" fromLane="0" toLane="0" via=":2042693016_10_0" tl="2042693016" linkIndex="10" dir="s" state="o" />
-    <connection from="-647043773#0" to="647043774#0" fromLane="0" toLane="0" via=":2042693016_11_0" tl="2042693016" linkIndex="11" dir="l" state="o" />
+    <connection from="-647043773#0" to="-616180216" fromLane="0" toLane="0" via=":2042693016_9_0" tl="2042693016" linkIndex="8" dir="r" state="o" />
+    <connection from="-647043773#0" to="-659117881" fromLane="0" toLane="0" via=":2042693016_10_0" tl="2042693016" linkIndex="9" dir="s" state="o" />
     <connection from="-647043773#1" to="-616971271#1" fromLane="0" toLane="0" via=":2042692883_12_0" tl="2042692883" linkIndex="12" dir="r" state="o" />
     <connection from="-647043773#1" to="-647043773#0" fromLane="0" toLane="0" via=":2042692883_13_0" tl="2042692883" linkIndex="13" dir="s" state="o" />
     <connection from="-647043773#1" to="616971271#2" fromLane="0" toLane="0" via=":2042692883_14_0" tl="2042692883" linkIndex="14" dir="l" state="o" />
@@ -35091,8 +35068,8 @@
     <connection from="1156272393#7" to="331577749#0" fromLane="0" toLane="0" via=":FAM_RONDON_PARANA_1_0" dir="s" state="M" />
     <connection from="1156272393#7" to="331577749#0" fromLane="1" toLane="1" via=":FAM_RONDON_PARANA_1_1" dir="s" state="M" />
     <connection from="1156272393#7" to="1156717166#0" fromLane="1" toLane="0" via=":FAM_RONDON_PARANA_3_0" dir="l" state="m" />
-    <connection from="1156272393#7" to="1156717163#0" fromLane="1" toLane="0" via=":FAM_RONDON_PARANA_4_0" dir="t" state="m" />
-    <connection from="1156272393#7" to="1156717163#0" fromLane="1" toLane="1" via=":FAM_RONDON_PARANA_4_1" dir="t" state="m" />
+    <connection from="1156272393#7" to="1156717163#0" fromLane="1" toLane="0" allow="emergency" via=":FAM_RONDON_PARANA_4_0" dir="t" state="m" />
+    <connection from="1156272393#7" to="1156717163#0" fromLane="1" toLane="1" allow="emergency" via=":FAM_RONDON_PARANA_4_1" dir="t" state="m" />
     <connection from="1156272393#7" to="331577749#0" fromLane="2" toLane="2" via=":FAM_RONDON_PARANA_6_0" dir="s" state="M" />
     <connection from="1156272393#7" to="331577749#0" fromLane="3" toLane="3" via=":FAM_RONDON_PARANA_6_1" dir="s" state="M" />
     <connection from="1156272395#1" to="1156272395#2" fromLane="0" toLane="0" via=":10756697426_1_0" dir="s" state="M" />
@@ -35118,12 +35095,11 @@
     <connection from="1156717163#2" to="1156717163#3" fromLane="1" toLane="1" via=":8998470609_0_1" dir="s" state="M" />
     <connection from="1156717163#2" to="1156717163#3" fromLane="2" toLane="2" via=":8998470609_0_2" dir="s" state="M" />
     <connection from="1156717163#2" to="1156717163#3" fromLane="3" toLane="3" via=":8998470609_0_3" dir="s" state="M" />
-    <connection from="1156717163#3" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_9_0" tl="FAM_RONDON_BENJAMIM" linkIndex="9" dir="r" state="o" />
-    <connection from="1156717163#3" to="1156272391#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_0" tl="FAM_RONDON_BENJAMIM" linkIndex="10" dir="s" state="o" />
-    <connection from="1156717163#3" to="1156272391#0" fromLane="1" toLane="1" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_1" tl="FAM_RONDON_BENJAMIM" linkIndex="11" dir="s" state="o" />
-    <connection from="1156717163#3" to="1156272391#0" fromLane="2" toLane="2" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_2" tl="FAM_RONDON_BENJAMIM" linkIndex="12" dir="s" state="o" />
-    <connection from="1156717163#3" to="1156272391#0" fromLane="3" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_3" tl="FAM_RONDON_BENJAMIM" linkIndex="13" dir="s" state="o" />
-    <connection from="1156717163#3" to="1156272393#0" fromLane="3" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_14_0" tl="FAM_RONDON_BENJAMIM" linkIndex="14" dir="t" state="o" />
+    <connection from="1156717163#3" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_9_0" tl="FAM_RONDON_BENJAMIM" linkIndex="8" dir="r" state="o" />
+    <connection from="1156717163#3" to="1156272391#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_0" tl="FAM_RONDON_BENJAMIM" linkIndex="9" dir="s" state="o" />
+    <connection from="1156717163#3" to="1156272391#0" fromLane="1" toLane="1" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_1" tl="FAM_RONDON_BENJAMIM" linkIndex="10" dir="s" state="o" />
+    <connection from="1156717163#3" to="1156272391#0" fromLane="2" toLane="2" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_2" tl="FAM_RONDON_BENJAMIM" linkIndex="11" dir="s" state="o" />
+    <connection from="1156717163#3" to="1156272391#0" fromLane="3" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_10_3" tl="FAM_RONDON_BENJAMIM" linkIndex="12" dir="s" state="o" />
     <connection from="1156717166#0" to="1156717166#1" fromLane="0" toLane="0" via=":3050761430_0_0" dir="s" state="M" />
     <connection from="1156717166#1" to="-30664709#6" fromLane="0" toLane="0" via=":339115886_2_0" dir="r" state="M" />
     <connection from="1156717166#1" to="1156717167#0" fromLane="0" toLane="0" via=":339115886_3_0" dir="s" state="M" />
@@ -35184,8 +35160,8 @@
     <connection from="1156717173#5" to="1156717163#0" fromLane="0" toLane="0" via=":FAM_RONDON_PARANA_15_0" dir="s" state="M" />
     <connection from="1156717173#5" to="1156717163#0" fromLane="1" toLane="1" via=":FAM_RONDON_PARANA_15_1" dir="s" state="M" />
     <connection from="1156717173#5" to="154252437#0" fromLane="1" toLane="0" via=":FAM_RONDON_PARANA_17_0" dir="l" state="m" />
-    <connection from="1156717173#5" to="331577749#0" fromLane="1" toLane="2" via=":FAM_RONDON_PARANA_18_0" dir="t" state="m" />
-    <connection from="1156717173#5" to="331577749#0" fromLane="1" toLane="3" via=":FAM_RONDON_PARANA_18_1" dir="t" state="m" />
+    <connection from="1156717173#5" to="331577749#0" fromLane="1" toLane="2" allow="emergency" via=":FAM_RONDON_PARANA_18_0" dir="t" state="m" />
+    <connection from="1156717173#5" to="331577749#0" fromLane="1" toLane="3" allow="emergency" via=":FAM_RONDON_PARANA_18_1" dir="t" state="m" />
     <connection from="1156717173#5" to="1156717163#0" fromLane="2" toLane="2" via=":FAM_RONDON_PARANA_20_0" dir="s" state="M" />
     <connection from="1156717173#5" to="1156717163#0" fromLane="3" toLane="3" via=":FAM_RONDON_PARANA_20_1" dir="s" state="M" />
     <connection from="1156717175#0" to="1156717175#1" fromLane="0" toLane="0" via=":5494111596_0_0" tl="5494111596" linkIndex="0" dir="s" state="o" />
@@ -35406,7 +35382,6 @@
     <connection from="152937136#3" to="1156272393#0" fromLane="2" toLane="2" via=":FAM_RONDON_BENJAMIM_JUNCTION_0_2" tl="FAM_RONDON_BENJAMIM" linkIndex="2" dir="s" state="o" />
     <connection from="152937136#3" to="1156272393#0" fromLane="3" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_0_3" tl="FAM_RONDON_BENJAMIM" linkIndex="3" dir="s" state="o" />
     <connection from="152937136#3" to="1156272395#1" fromLane="3" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_4_0" tl="FAM_RONDON_BENJAMIM" linkIndex="4" dir="l" state="o" />
-    <connection from="152937136#3" to="1156272391#0" fromLane="3" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_5_0" tl="FAM_RONDON_BENJAMIM" linkIndex="5" dir="t" state="o" />
     <connection from="153814101" to="-153814101" fromLane="0" toLane="0" via=":1664525155_0_0" dir="t" state="M" />
     <connection from="154252437#0" to="154252437#1" fromLane="0" toLane="0" via=":3050767824_0_0" dir="s" state="M" />
     <connection from="154252437#1" to="665897572" fromLane="0" toLane="0" via=":FAM_CESARIO_PARANA_JUNCTION_0_0" tl="FAM_CESARIO_PARANA" linkIndex="0" dir="r" state="o" />
@@ -36539,11 +36514,11 @@
     <connection from="30622933#1" to="30622933#2" fromLane="0" toLane="0" via=":1561880051_3_0" dir="s" state="M" />
     <connection from="30622933#10" to="30665262" fromLane="0" toLane="0" via=":1414446754_0_0" dir="r" state="M" />
     <connection from="30622933#10" to="30622933#11" fromLane="0" toLane="0" via=":1414446754_1_0" dir="s" state="M" />
-    <connection from="30622933#11" to="1156717175#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_12_0" tl="FAM_RONDON_NITEROI" linkIndex="12" dir="r" state="o" />
-    <connection from="30622933#11" to="1156717175#0" fromLane="0" toLane="1" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_12_1" tl="FAM_RONDON_NITEROI" linkIndex="13" dir="r" state="o" />
-    <connection from="30622933#11" to="1156717177#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_14_0" tl="FAM_RONDON_NITEROI" linkIndex="14" dir="s" state="o" />
-    <connection from="30622933#11" to="1156717176" fromLane="0" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_15_0" tl="FAM_RONDON_NITEROI" linkIndex="15" dir="l" state="o" />
-    <connection from="30622933#11" to="1156717176" fromLane="0" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_15_1" tl="FAM_RONDON_NITEROI" linkIndex="16" dir="l" state="o" />
+    <connection from="30622933#11" to="1156717175#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_12_0" tl="FAM_RONDON_NITEROI" linkIndex="10" dir="r" state="o" />
+    <connection from="30622933#11" to="1156717175#0" fromLane="0" toLane="1" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_12_1" tl="FAM_RONDON_NITEROI" linkIndex="11" dir="r" state="o" />
+    <connection from="30622933#11" to="1156717177#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_14_0" tl="FAM_RONDON_NITEROI" linkIndex="12" dir="s" state="o" />
+    <connection from="30622933#11" to="1156717176" fromLane="0" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_15_0" tl="FAM_RONDON_NITEROI" linkIndex="13" dir="l" state="o" />
+    <connection from="30622933#11" to="1156717176" fromLane="0" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_15_1" tl="FAM_RONDON_NITEROI" linkIndex="14" dir="l" state="o" />
     <connection from="30622933#2" to="30622933#3" fromLane="0" toLane="0" via=":1561880112_2_0" dir="s" state="m" />
     <connection from="30622933#2" to="261301884#11" fromLane="0" toLane="0" via=":1561880112_3_0" dir="l" state="m" />
     <connection from="30622933#3" to="261301881#5" fromLane="0" toLane="0" via=":1561880158_2_0" dir="r" state="M" />
@@ -38666,9 +38641,9 @@
     <connection from="666324302#3" to="666324302#4" fromLane="0" toLane="0" via=":10756697428_0_0" dir="s" state="M" />
     <connection from="666324302#4" to="666324302#5" fromLane="0" toLane="0" via=":10756697425_0_0" dir="s" state="M" />
     <connection from="666324302#4" to="1156706147" fromLane="0" toLane="0" via=":10756697425_1_0" dir="l" state="M" />
-    <connection from="666324302#5" to="1156272391#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_6_0" tl="FAM_RONDON_BENJAMIM" linkIndex="6" dir="r" state="o" />
-    <connection from="666324302#5" to="1156272393#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_7_0" tl="FAM_RONDON_BENJAMIM" linkIndex="7" dir="l" state="o" />
-    <connection from="666324302#5" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_8_0" tl="FAM_RONDON_BENJAMIM" linkIndex="8" dir="t" state="o" />
+    <connection from="666324302#5" to="1156272391#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_6_0" tl="FAM_RONDON_BENJAMIM" linkIndex="5" dir="r" state="o" />
+    <connection from="666324302#5" to="1156272393#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_7_0" tl="FAM_RONDON_BENJAMIM" linkIndex="6" dir="l" state="o" />
+    <connection from="666324302#5" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_8_0" tl="FAM_RONDON_BENJAMIM" linkIndex="7" dir="t" state="o" />
     <connection from="666324303" to="-30648039#6" fromLane="0" toLane="0" via=":338660520_0_0" dir="r" state="M" />
     <connection from="666324303" to="666324304" fromLane="0" toLane="0" via=":338660520_1_0" dir="s" state="M" />
     <connection from="666324304" to="274995590#0" fromLane="0" toLane="0" via=":338660521_0_0" dir="r" state="M" />
@@ -38884,9 +38859,9 @@
     <connection from="853748226#1" to="30621718#0" fromLane="0" toLane="0" via=":2796602805_2_0" dir="R" state="M" />
     <connection from="853748226#1" to="853748226#2" fromLane="0" toLane="0" via=":2796602805_3_0" dir="s" state="M" />
     <connection from="853748226#2" to="665897574" fromLane="0" toLane="0" via=":1561879915_0_0" dir="s" state="m" visibility="9.00" />
-    <connection from="853751181#0" to="1156272393#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_15_0" tl="FAM_RONDON_BENJAMIM" linkIndex="15" dir="r" state="o" />
-    <connection from="853751181#0" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_16_0" tl="FAM_RONDON_BENJAMIM" linkIndex="16" dir="s" state="o" />
-    <connection from="853751181#0" to="1156272391#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_17_0" tl="FAM_RONDON_BENJAMIM" linkIndex="17" dir="l" state="o" />
+    <connection from="853751181#0" to="1156272393#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_15_0" tl="FAM_RONDON_BENJAMIM" linkIndex="13" dir="r" state="o" />
+    <connection from="853751181#0" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_16_0" tl="FAM_RONDON_BENJAMIM" linkIndex="14" dir="s" state="o" />
+    <connection from="853751181#0" to="1156272391#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_17_0" tl="FAM_RONDON_BENJAMIM" linkIndex="15" dir="l" state="o" />
     <connection from="853758424" to="82009810#0" fromLane="0" toLane="0" via=":2651934387_0_0" dir="s" state="m" />
     <connection from="853760488#0" to="853760488#1" fromLane="0" toLane="0" via=":8622218069_0_0" dir="s" state="M" />
     <connection from="853760488#1" to="-931615550" fromLane="0" toLane="0" via=":7963162192_2_0" dir="s" state="M" />
@@ -38942,11 +38917,11 @@
     <connection from="930831032#0" to="930831032#1" fromLane="1" toLane="1" via=":5494111597_0_1" tl="5494111597" linkIndex="1" dir="s" state="o" />
     <connection from="930831032#0" to="930831032#1" fromLane="2" toLane="2" via=":5494111597_0_2" tl="5494111597" linkIndex="2" dir="s" state="o" />
     <connection from="930831032#0" to="930831032#1" fromLane="3" toLane="3" via=":5494111597_0_3" tl="5494111597" linkIndex="3" dir="s" state="o" />
-    <connection from="930831032#1" to="1156717177#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_7_0" tl="FAM_RONDON_NITEROI" linkIndex="7" dir="r" state="o" />
-    <connection from="930831032#1" to="1156717176" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_0" tl="FAM_RONDON_NITEROI" linkIndex="8" dir="s" state="O" />
-    <connection from="930831032#1" to="1156717176" fromLane="1" toLane="1" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_1" tl="FAM_RONDON_NITEROI" linkIndex="9" dir="s" state="O" />
-    <connection from="930831032#1" to="1156717176" fromLane="2" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_2" tl="FAM_RONDON_NITEROI" linkIndex="10" dir="s" state="O" />
-    <connection from="930831032#1" to="1156717176" fromLane="3" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_3" tl="FAM_RONDON_NITEROI" linkIndex="11" dir="s" state="O" />
+    <connection from="930831032#1" to="1156717177#0" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_7_0" tl="FAM_RONDON_NITEROI" linkIndex="5" dir="r" state="o" />
+    <connection from="930831032#1" to="1156717176" fromLane="0" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_0" tl="FAM_RONDON_NITEROI" linkIndex="6" dir="s" state="O" />
+    <connection from="930831032#1" to="1156717176" fromLane="1" toLane="1" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_1" tl="FAM_RONDON_NITEROI" linkIndex="7" dir="s" state="O" />
+    <connection from="930831032#1" to="1156717176" fromLane="2" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_2" tl="FAM_RONDON_NITEROI" linkIndex="8" dir="s" state="O" />
+    <connection from="930831032#1" to="1156717176" fromLane="3" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_8_3" tl="FAM_RONDON_NITEROI" linkIndex="9" dir="s" state="O" />
     <connection from="930831033#0" to="930831033#1" fromLane="0" toLane="0" via=":8622218072_0_0" tl="FAM_RONDON_ROTARY_CLUB" linkIndex="1" dir="s" state="o" />
     <connection from="930831033#0" to="930831033#1" fromLane="1" toLane="1" via=":8622218072_0_1" tl="FAM_RONDON_ROTARY_CLUB" linkIndex="2" dir="s" state="o" />
     <connection from="930831033#0" to="930831033#1" fromLane="2" toLane="2" via=":8622218072_0_2" tl="FAM_RONDON_ROTARY_CLUB" linkIndex="3" dir="s" state="o" />
@@ -38963,8 +38938,6 @@
     <connection from="931572689" to="1156717175#0" fromLane="2" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_0_2" tl="FAM_RONDON_NITEROI" linkIndex="2" dir="s" state="O" />
     <connection from="931572689" to="1156717175#0" fromLane="3" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_0_3" tl="FAM_RONDON_NITEROI" linkIndex="3" dir="s" state="O" />
     <connection from="931572689" to="1156717177#0" fromLane="3" toLane="0" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_4_0" tl="FAM_RONDON_NITEROI" linkIndex="4" dir="l" state="o" />
-    <connection from="931572689" to="1156717176" fromLane="3" toLane="2" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_5_0" tl="FAM_RONDON_NITEROI" linkIndex="5" dir="t" state="o" />
-    <connection from="931572689" to="1156717176" fromLane="3" toLane="3" contPos="0.00" via=":FAM_RONDON_NITEROI_JUNCTION_5_1" tl="FAM_RONDON_NITEROI" linkIndex="6" dir="t" state="o" />
     <connection from="931615550" to="463014795#0" fromLane="0" toLane="0" via=":7963162192_0_0" dir="s" state="M" />
     <connection from="931615550" to="-931615550" fromLane="0" toLane="0" via=":7963162192_1_0" dir="t" state="m" />
     <connection from="931615551" to="931615550" fromLane="0" toLane="0" via=":8008707287_0_0" dir="s" state="M" />
@@ -44906,25 +44879,22 @@
     <connection from="-659117933#east" to="616971271#1" fromLane="0" toLane="0" via=":2042693107_3_0" tl="2042693107" linkIndex="3" dir="r" state="o" />
     <connection from="-659117933#east" to="-659117933#west" fromLane="0" toLane="0" via=":2042693107_4_0" tl="2042693107" linkIndex="4" dir="s" state="o" />
     <connection from="-659117933#east" to="-616971271#0" fromLane="0" toLane="0" via=":2042693107_5_0" tl="2042693107" linkIndex="5" dir="l" state="o" />
-    <connection from="616180216" to="-659117881" fromLane="0" toLane="0" via=":2042693016_6_0" tl="2042693016" linkIndex="6" dir="r" state="O" />
-    <connection from="616180216" to="647043774#0" fromLane="0" toLane="0" via=":2042693016_7_0" tl="2042693016" linkIndex="7" dir="s" state="O" />
-    <connection from="616180216" to="647043773#0" fromLane="0" toLane="0" via=":2042693016_8_0" tl="2042693016" linkIndex="8" dir="l" state="o" />
+    <connection from="616180216" to="-659117881" fromLane="0" toLane="0" via=":2042693016_6_0" tl="2042693016" linkIndex="5" dir="r" state="O" />
+    <connection from="616180216" to="647043774#0" fromLane="0" toLane="0" via=":2042693016_7_0" tl="2042693016" linkIndex="6" dir="s" state="O" />
+    <connection from="616180216" to="647043773#0" fromLane="0" toLane="0" via=":2042693016_8_0" tl="2042693016" linkIndex="7" dir="l" state="o" />
     <connection from="647043774#0" to="659117905#2" fromLane="0" toLane="0" via=":2963614071_6_0" tl="2963614071" linkIndex="6" dir="r" state="o" />
     <connection from="647043774#0" to="647043774#1" fromLane="0" toLane="0" via=":2963614071_7_0" tl="2963614071" linkIndex="7" dir="s" state="o" />
     <connection from="647043774#0" to="-659117905#1" fromLane="0" toLane="0" via=":2963614071_8_0" tl="2963614071" linkIndex="8" dir="l" state="o" />
     <connection from="659117881" to="647043774#0" fromLane="0" toLane="0" via=":2042693016_3_0" tl="2042693016" linkIndex="3" dir="r" state="o" />
     <connection from="659117881" to="647043773#0" fromLane="0" toLane="0" via=":2042693016_4_0" tl="2042693016" linkIndex="4" dir="s" state="o" />
-    <connection from="659117881" to="-616180216" fromLane="0" toLane="0" via=":2042693016_5_0" tl="2042693016" linkIndex="5" dir="l" state="o" />
     <connection from="659117933#west" to="-616971271#0" fromLane="0" toLane="0" via=":2042693107_9_0" tl="2042693107" linkIndex="9" dir="r" state="o" />
     <connection from="659117933#west" to="659117933#east" fromLane="0" toLane="0" via=":2042693107_10_0" tl="2042693107" linkIndex="10" dir="s" state="o" />
     <connection from="659117933#west" to="616971271#1" fromLane="0" toLane="0" via=":2042693107_11_0" tl="2042693107" linkIndex="11" dir="l" state="o" />
     <connection from=":2042693016_1" to="-616180216" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":2042693016_10" to="-659117881" fromLane="0" toLane="0" dir="s" state="M" />
-    <connection from=":2042693016_11" to="647043774#0" fromLane="0" toLane="0" dir="l" state="M" />
     <connection from=":2042693016_2" to="-659117881" fromLane="0" toLane="0" dir="l" state="M" />
     <connection from=":2042693016_3" to="647043774#0" fromLane="0" toLane="0" dir="r" state="M" />
     <connection from=":2042693016_4" to="647043773#0" fromLane="0" toLane="0" dir="s" state="M" />
-    <connection from=":2042693016_5" to="-616180216" fromLane="0" toLane="0" dir="l" state="M" />
     <connection from=":2042693016_6" to="-659117881" fromLane="0" toLane="0" dir="r" state="M" />
     <connection from=":2042693016_7" to="647043774#0" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":2042693016_8" to="647043773#0" fromLane="0" toLane="0" dir="l" state="M" />
@@ -44960,12 +44930,10 @@
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_16" to="1156272395#1" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_17" to="1156272391#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_23_0" dir="l" state="m" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_4" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_18_0" dir="l" state="m" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_5" to="1156272391#0" fromLane="0" toLane="3" dir="t" state="M" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_7" to="1156272393#0" fromLane="0" toLane="3" via=":FAM_RONDON_BENJAMIM_JUNCTION_20_0" dir="l" state="m" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_8" to="1156272395#1" fromLane="0" toLane="0" dir="t" state="M" />
     <connection from=":4353419588_4" to="1156272393#1" fromLane="0" toLane="0" dir="r" state="M" />
     <connection from=":8064774394_4" to="152937136#2" fromLane="0" toLane="0" dir="r" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_14" to="1156272393#0" fromLane="0" toLane="3" dir="t" state="M" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_15" to="1156272393#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_22_0" dir="r" state="m" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_6" to="1156272391#0" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_19_0" dir="r" state="m" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_9" to="1156272395#1" fromLane="0" toLane="0" via=":FAM_RONDON_BENJAMIM_JUNCTION_21_0" dir="r" state="m" />
@@ -45246,12 +45214,12 @@
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_c3" to=":FAM_RONDON_BENJAMIM_JUNCTION_w2" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_c4" to=":FAM_RONDON_BENJAMIM_JUNCTION_w3" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_c5" to=":FAM_RONDON_BENJAMIM_JUNCTION_w4" fromLane="0" toLane="0" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w0" to=":FAM_RONDON_BENJAMIM_JUNCTION_c5" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="23" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w1" to=":FAM_RONDON_BENJAMIM_JUNCTION_c1" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="19" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w2" to=":FAM_RONDON_BENJAMIM_JUNCTION_c2" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="20" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w3" to=":FAM_RONDON_BENJAMIM_JUNCTION_c3" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="21" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w4" to=":FAM_RONDON_BENJAMIM_JUNCTION_c4" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="22" dir="s" state="M" />
-    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w5" to=":FAM_RONDON_BENJAMIM_JUNCTION_c0" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="18" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w0" to=":FAM_RONDON_BENJAMIM_JUNCTION_c5" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="21" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w1" to=":FAM_RONDON_BENJAMIM_JUNCTION_c1" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="17" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w2" to=":FAM_RONDON_BENJAMIM_JUNCTION_c2" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="18" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w3" to=":FAM_RONDON_BENJAMIM_JUNCTION_c3" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="19" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w4" to=":FAM_RONDON_BENJAMIM_JUNCTION_c4" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="20" dir="s" state="M" />
+    <connection from=":FAM_RONDON_BENJAMIM_JUNCTION_w5" to=":FAM_RONDON_BENJAMIM_JUNCTION_c0" fromLane="0" toLane="0" tl="FAM_RONDON_BENJAMIM" linkIndex="16" dir="s" state="M" />
     <connection from="FAM_RIO_NE.ped.1156717163#1.0" to=":FAM_RIO_NE_w1" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from="FAM_RIO_NE.ped.1156717163#1.1" to=":FAM_RIO_NE_w0" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from="FAM_RIO_SW.ped.1156272393#5.0" to=":FAM_RIO_SW_w1" fromLane="0" toLane="0" dir="s" state="M" />
@@ -45401,8 +45369,6 @@
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_15" to="1156717176" fromLane="0" toLane="2" dir="l" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_15" to="1156717176" fromLane="1" toLane="3" dir="l" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_4" to="1156717177#0" fromLane="0" toLane="0" dir="l" state="M" />
-    <connection from=":FAM_RONDON_NITEROI_JUNCTION_5" to="1156717176" fromLane="0" toLane="2" dir="t" state="M" />
-    <connection from=":FAM_RONDON_NITEROI_JUNCTION_5" to="1156717176" fromLane="1" toLane="3" dir="t" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_7" to="1156717177#0" fromLane="0" toLane="0" dir="r" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_8" to="1156717176" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_8" to="1156717176" fromLane="1" toLane="1" dir="s" state="M" />
@@ -45415,8 +45381,8 @@
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_14" to="1156717177#0" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_c0" to=":FAM_RONDON_NITEROI_JUNCTION_w0" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from=":FAM_RONDON_NITEROI_JUNCTION_c1" to=":FAM_RONDON_NITEROI_JUNCTION_w2" fromLane="0" toLane="0" dir="s" state="M" />
-    <connection from=":FAM_RONDON_NITEROI_JUNCTION_w1" to=":FAM_RONDON_NITEROI_JUNCTION_c0" fromLane="0" toLane="0" tl="FAM_RONDON_NITEROI" linkIndex="17" dir="s" state="M" />
-    <connection from=":FAM_RONDON_NITEROI_JUNCTION_w3" to=":FAM_RONDON_NITEROI_JUNCTION_c1" fromLane="0" toLane="0" tl="FAM_RONDON_NITEROI" linkIndex="18" dir="s" state="M" />
+    <connection from=":FAM_RONDON_NITEROI_JUNCTION_w1" to=":FAM_RONDON_NITEROI_JUNCTION_c0" fromLane="0" toLane="0" tl="FAM_RONDON_NITEROI" linkIndex="15" dir="s" state="M" />
+    <connection from=":FAM_RONDON_NITEROI_JUNCTION_w3" to=":FAM_RONDON_NITEROI_JUNCTION_c1" fromLane="0" toLane="0" tl="FAM_RONDON_NITEROI" linkIndex="16" dir="s" state="M" />
     <connection from="3391594553.ped.30620737#14.0" to=":3391594553_w0" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from="3391594553.ped.30620737#14.1" to=":3391594553_w1" fromLane="0" toLane="0" dir="s" state="M" />
     <connection from="3391594554.ped.261533405#17.0" to=":3391594554_w1" fromLane="0" toLane="0" dir="s" state="M" />

@@ -193,21 +193,23 @@ async def _exercise_events(port, captured):
         assert not any('FULL_APP_PASS_MARKER' in p.body for _, p in elements(signal_selected, 'markdown'))
         assert not any(p.label == 'Movimento no ciclo' for _, p in elements(signal_selected, 'selectbox'))
         assert not any(p.label == 'Ver um ciclo completo no SUMO' for _, p in elements(signal_selected, 'button'))
-        stages = next(p for _, p in elements(signal_selected, 'selectbox') if p.label == 'Quem recebe verde')
-        assert list(stages.options) == [
-            'Rua Paraná → sudeste',
-            'Av. Rondon Pacheco nos dois sentidos + Rua Paraná → noroeste',
-        ]
+        phase_message, phases = next((m, p) for m, p in elements(signal_selected, 'selectbox')
+                                     if p.label == 'Fase do ciclo' and m.delta.fragment_id != fragment)
+        assert list(phases.options[:3]) == ['Fase 0 · Verde', 'Fase 1 · Amarelo', 'Fase 2 · Todos em vermelho']
         new_times = []
-        for label in ('Verde (s)', 'Amarelo (s)', 'Todos em vermelho (s)'):
-            value = next(p for _, p in elements(signal_selected, 'number_input') if p.label == label)
+        for index in range(3):
+            states[phases.id] = ('string_value', phases.options[index])
+            phase_selected, _ = await rerun(phase_message.delta.fragment_id)
+            value = next(p for _, p in elements(phase_selected, 'number_input') if p.label == 'Duração da fase (s)')
             new_times.append(value.default + 1)
             states[value.id] = ('double_value', new_times[-1])
-        submit_message, submit = next((m, p) for m, p in elements(signal_selected, 'button') if p.label == 'Aplicar tempos')
-        states[submit.id] = ('trigger_value', True)
-        applied, _ = await rerun(submit_message.delta.fragment_id)
-        states.pop(submit.id)
-        assert any('Tempos aplicados' in p.body for _, p in elements(applied, 'alert'))
+            submit = next(p for _, p in elements(phase_selected, 'button') if p.label == 'Aplicar duração')
+            states[submit.id] = ('trigger_value', True)
+            applied, _ = await rerun(phase_message.delta.fragment_id)
+            states.pop(submit.id)
+            states.pop(value.id)
+            assert any('Duração aplicada' in p.body for _, p in elements(applied, 'alert'))
+        states.pop(phases.id)
         signal_close = next(p for _, p in elements(signal_selected, 'button') if p.label == 'Fechar ajustes')
         states[signal_close.id] = ('trigger_value', True)
         signal_closed, _ = await rerun(fragment)
@@ -220,6 +222,11 @@ async def _exercise_events(port, captured):
             assert crossing in select.options
             states[select.id] = ('string_value', crossing)
         tables, _ = await rerun(fragment)
+        controller = next((p for _, p in elements(tables, 'selectbox') if p.label == 'Semáforo'), None)
+        if controller:
+            states[controller.id] = ('string_value', next(option for option in controller.options
+                                                            if option.endswith(signal['tls_id'])))
+            tables, _ = await rerun(fragment)
 
         async def apply_table(messages, label, column, updates):
             editor = next(p for _, p in elements(messages, 'arrow_data_frame')
@@ -245,14 +252,12 @@ async def _exercise_events(port, captured):
         road_applied = await apply_table(tables, 'Aplicar volumes da tabela', 'Veículos por hora',
                                          {int(road_index): {'Veículos por hora': 720.}})
         assert any('Volumes aplicados' in p.body for _, p in elements(road_applied, 'alert'))
-        signal_rows = table_frame(tables, 'Todos em vermelho (s)')
-        group = 'Conjunto ' + signal['description'].split(' · ')[0].split()[-1]
-        signal_index_in_table = signal_rows.index[(signal_rows['Semáforo'] == group)
-                                                  & (signal_rows['Quem recebe verde'] == stages.options[0])][0]
-        assert signal_rows.loc[signal_index_in_table, 'Verde (s)'] == new_times[0]
+        signal_rows = table_frame(tables, 'Duração (s)')
+        signal_index_in_table = signal_rows.index[signal_rows['Fase'] == 0][0]
+        assert signal_rows.loc[signal_index_in_table, 'Duração (s)'] == new_times[0]
         new_times[0] += 1
-        signal_applied = await apply_table(road_applied, 'Aplicar tempos da tabela', 'Todos em vermelho (s)',
-                                           {int(signal_index_in_table): {'Verde (s)': new_times[0]}})
+        signal_applied = await apply_table(road_applied, 'Aplicar tempos da tabela', 'Duração (s)',
+                                           {int(signal_index_in_table): {'Duração (s)': new_times[0]}})
         assert any('Tempos aplicados' in p.body for _, p in elements(signal_applied, 'alert'))
 
         states[chart.id] = ('string_value', json.dumps({'selection': {

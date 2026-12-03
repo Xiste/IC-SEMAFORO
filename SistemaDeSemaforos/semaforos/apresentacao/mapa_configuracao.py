@@ -12,12 +12,13 @@ from sumolib.net.lane import get_allowed
 from pyproj import Proj
 
 from semaforos.apresentacao.estado import configuration_key
+from semaforos.apresentacao.fases import PHASE_LABELS, phase_label, phase_movements, render_phase_preview
 from semaforos.apresentacao.layout import SETUP_TAB
 from semaforos.apresentacao.mapa_vias import short_path
 from semaforos.apresentacao.vias import ROTARY_ENTRY, edit_road_volumes, render_road_volume_table, studied_volume_roads
 from semaforos.apresentacao.pedestres import pedestrian_editor, pedestrian_route_details
 from semaforos.cenario.ciclos import adjusted_programs, minimum_phase_seconds
-from semaforos.cenario.rede import network_programs
+from semaforos.cenario.rede import network_programs, phase_kind
 
 
 SIGNAL_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="40" height="64" viewBox="0 0 40 64">
@@ -482,15 +483,9 @@ def cycle_edit_key(network):
     return configuration_key('cycle_durations_' + str(network))
 
 
-CYCLE_COLUMNS = ('Verde (s)', 'Amarelo (s)', 'Todos em vermelho (s)')
-
-
 @st.cache_data(show_spinner=False)
-def editable_cycles(network, version, targets, details, include_pedestrians):
-    from semaforos.apresentacao.sinais import green_stage_choices
-
-    programs = network_programs(network)
-    return programs, green_stage_choices(network, programs, targets, details, include_pedestrians)
+def cached_signal_programs(network, version):
+    return network_programs(network)
 
 
 def apply_cycle_edits(base, programs, changes):
@@ -506,7 +501,46 @@ def apply_cycle_edits(base, programs, changes):
     st.session_state[state_key] = candidate
 
 
-def render_signal_cycle_table(base, details, namespace, *, include_pedestrians=False):
+def render_phase_editor(base, controller, programs, details, namespace, *, compact=False):
+    network = str(base['network'])
+    edits = st.session_state.get(cycle_edit_key(network), {})
+    phases = programs[controller]
+    durations = [edits.get(f'{controller}:{index}', phase['duration']) for index, phase in enumerate(phases)]
+    editor_key = f'{namespace}_phases_{controller}'
+    fields, preview = (st.container(), st.container()) if compact else st.columns([1, 1.65])
+    index = fields.selectbox('Fase do ciclo', range(len(phases)), key=editor_key,
+                             format_func=lambda i: phase_label(i, phases[i]))
+    phase = phases[index]
+    phase_key = f'{controller}:{index}'
+    feedback_key = editor_key + '_feedback'
+    input_key = f'{editor_key}_duration_{index}_{durations[index]}'
+
+    def apply_duration():
+        try:
+            apply_cycle_edits(base, programs, {phase_key: st.session_state[input_key]})
+        except ValueError as error:
+            st.session_state[feedback_key] = str(error)
+        else:
+            st.session_state[feedback_key] = ''
+
+    start = sum(durations[:index])
+    fields.caption(f'Fase de {start:g} a {start + durations[index]:g} s · Ciclo de {sum(durations):g} s')
+    minimum = float(minimum_phase_seconds(base, phase_key, phase_kind(phase['state'])))
+    with fields.form(editor_key + '_form', border=False):
+        st.number_input('Duração da fase (s)', min_value=minimum, value=durations[index],
+                        step=float(base['step_seconds']), key=input_key)
+        st.form_submit_button('Aplicar duração', type='primary', on_click=apply_duration)
+    feedback = st.session_state.pop(feedback_key, None)
+    if feedback:
+        fields.error(feedback)
+    elif feedback == '':
+        fields.success('Duração aplicada ao cenário.')
+    with preview:
+        movements = phase_movements(network, Path(network).stat().st_mtime_ns, controller, details)
+        render_phase_preview(movements, phase, key=editor_key + '_preview')
+
+
+def render_signal_cycle_table(base, details, namespace):
     import pandas as pd
 
     if base.get('experimental', {}).get('method') != 'compatible_groups_v2':
@@ -516,28 +550,25 @@ def render_signal_cycle_table(base, details, namespace, *, include_pedestrians=F
     with st.container():
         crossing = st.selectbox('Cruzamento dos semáforos', crossings, key=namespace + '_table_signals')
         targets = [t for t in base['targets'] if t['name'] == crossing]
-        programs, groups = editable_cycles(network, Path(network).stat().st_mtime_ns, targets, details, include_pedestrians)
+        programs = cached_signal_programs(network, Path(network).stat().st_mtime_ns)
+        controllers = {target['tls_id']: f"Conjunto {number} · {target['tls_id']}" for number, target in enumerate(targets, 1)}
+        controller = (st.selectbox('Semáforo', list(controllers), format_func=controllers.__getitem__,
+                                  key=f'{namespace}_table_controller_{crossing}')
+                      if len(controllers) > 1 else targets[0]['tls_id'])
+        render_phase_editor(base, controller, programs, details, namespace + '_table')
         edits = st.session_state.get(cycle_edit_key(network), {})
-        rows = []
-        phase_keys = []
-        for number, target in enumerate(targets, 1):
-            controller = target['tls_id']
-            for start, label in groups[controller]:
-                indices = range(start, start + len(CYCLE_COLUMNS))
-                keys = tuple(f'{controller}:{index}' for index in indices)
-                durations = [edits.get(key, programs[controller][index]['duration'])
-                             for key, index in zip(keys, indices)]
-                phase_keys.append(keys)
-                rows.append({'Semáforo': f'Conjunto {number}', 'Quem recebe verde': label,
-                             **dict(zip(CYCLE_COLUMNS, durations))})
-        snapshot = tuple(tuple(row[column] for column in CYCLE_COLUMNS) for row in rows)
-        editor_key = f'{namespace}_signal_table_{hash((tuple(phase_keys), snapshot))}'
+        duration_column = 'Duração (s)'
+        rows = [{'Fase': index, 'Tipo': PHASE_LABELS[phase_kind(phase['state'])],
+                 duration_column: edits.get(f'{controller}:{index}', phase['duration']), 'Estado SUMO': phase['state']}
+                for index, phase in enumerate(programs[controller])]
+        durations = tuple(row[duration_column] for row in rows)
+        editor_key = f'{namespace}_signal_table_{controller}_{hash(durations)}'
         feedback_key = namespace + '_signal_table_feedback'
 
         def apply_timing_table():
             edited_rows = st.session_state[editor_key]['edited_rows']
-            changes = {key: cells[column] for index, cells in edited_rows.items()
-                       for key, column in zip(phase_keys[index], CYCLE_COLUMNS) if column in cells}
+            changes = {f'{controller}:{index}': cells[duration_column] for index, cells in edited_rows.items()
+                       if duration_column in cells}
             try:
                 apply_cycle_edits(base, programs, changes)
             except ValueError as error:
@@ -546,58 +577,29 @@ def render_signal_cycle_table(base, details, namespace, *, include_pedestrians=F
                 st.session_state[feedback_key] = ''
 
         step = float(base['step_seconds'])
-        st.caption('Edite as fases do ciclo inicial em segundos. Os tempos só mudam depois de aplicar a tabela.')
-        with st.form(namespace + '_signal_table_form'):
-            st.data_editor(pd.DataFrame(rows), hide_index=True, width='stretch', key=editor_key,
-                disabled=['Semáforo', 'Quem recebe verde'],
-                column_config={
-                    'Quem recebe verde': st.column_config.TextColumn(width='large'),
-                    **{column: st.column_config.NumberColumn(min_value=0., step=step, required=True)
-                       for column in CYCLE_COLUMNS},
-                })
-            st.form_submit_button('Aplicar tempos da tabela', on_click=apply_timing_table)
-        feedback = st.session_state.pop(feedback_key, None)
-        if feedback:
-            st.error(feedback)
-        elif feedback == '':
-            st.success('Tempos aplicados ao cenário.')
+        with st.expander('Tabela de fases do ciclo'):
+            with st.form(namespace + '_signal_table_form'):
+                st.data_editor(pd.DataFrame(rows), hide_index=True, width='stretch', key=editor_key,
+                    disabled=['Fase', 'Tipo', 'Estado SUMO'],
+                    column_config={
+                        duration_column: st.column_config.NumberColumn(min_value=0., step=step, required=True),
+                        'Estado SUMO': st.column_config.TextColumn(help='Cada caractere é o estado de um movimento, na ordem dos índices SUMO.'),
+                    })
+                st.form_submit_button('Aplicar tempos da tabela', on_click=apply_timing_table)
+            feedback = st.session_state.pop(feedback_key, None)
+            if feedback:
+                st.error(feedback)
+            elif feedback == '':
+                st.success('Tempos aplicados ao cenário.')
 
 
-def edit_initial_cycle(base, controller, details, namespace, *, include_pedestrians=False):
+def edit_initial_cycle(base, controller, details, namespace):
     if base.get('experimental', {}).get('method') != 'compatible_groups_v2':
         st.info('A edição do ciclo inicial está disponível na rede preparada com grupos compatíveis.')
         return
     network = str(base['network'])
-    key = cycle_edit_key(network)
-    edits = st.session_state.get(key, {})
-    target = next(t for t in base['targets'] if t['tls_id'] == controller)
-    programs, groups = editable_cycles(network, Path(network).stat().st_mtime_ns, [target], details, include_pedestrians)
-    labels = dict(groups[controller])
-    start = st.selectbox('Quem recebe verde', list(labels), format_func=labels.__getitem__,
-        key=namespace + '_cycle_stage_' + controller, help='O tempo de verde vale para todos os movimentos da opção escolhida.')
-    if len(labels[start]) > 36:
-        st.caption(labels[start])
-    form_key = f'{namespace}_cycle_{controller}_{start}'
-    step = float(base['step_seconds'])
-    cap = float(base.get('control', base['ppo'])['maximum_cycle_seconds'])
-    with st.form(form_key, border=False):
-        columns = st.columns(3)
-        changes = {}
-        for offset, (column, label, kind) in enumerate(zip(columns, CYCLE_COLUMNS, ('green', 'yellow', 'all_red'))):
-            phase_index = start + offset
-            original = programs[controller][phase_index]['duration']
-            phase_key = f'{controller}:{phase_index}'
-            minimum = float(minimum_phase_seconds(base, phase_key, kind))
-            changes[phase_key] = column.number_input(label, min_value=minimum, max_value=cap,
-                value=edits.get(phase_key, original), step=step)
-        submitted = st.form_submit_button('Aplicar tempos', type='primary')
-    if submitted:
-        try:
-            apply_cycle_edits(base, programs, changes)
-        except ValueError as error:
-            st.error(str(error))
-        else:
-            st.success('Tempos aplicados ao cenário.')
+    programs = cached_signal_programs(network, Path(network).stat().st_mtime_ns)
+    render_phase_editor(base, controller, programs, details, namespace + '_map', compact=True)
 
 
 def render_configuration_map(base, initial, details, incoming_ids, ped_defaults, *,
@@ -685,7 +687,7 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
         with roads_view:
             render_road_volume_table(network, initial, details, primary_ids, visible_ids, road_notes)
         with signals_view:
-            render_signal_cycle_table(base, details, namespace, include_pedestrians=enabled)
+            render_signal_cycle_table(base, details, namespace)
         if pedestrian_view:
             with pedestrian_view[0]:
                 pedestrian_editor(network, ped_defaults, key=pedestrian_key, show_map=False, apply_table=True)
@@ -709,7 +711,7 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
             if kind == 'road':
                 road_editor(selected['edge_id'])
             elif kind == 'signal':
-                edit_initial_cycle(base, selected['tls_id'], details, namespace, include_pedestrians=enabled)
+                edit_initial_cycle(base, selected['tls_id'], details, namespace)
             else:
                 pedestrian_flows(selected['crossing'], selected['crossing_id'])
                 st.caption('Pessoas/h em cada sentido.')

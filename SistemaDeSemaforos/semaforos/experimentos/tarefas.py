@@ -16,7 +16,7 @@ from semaforos.caminhos import PROJECT_ROOT
 from semaforos.cenario.configuracao import read_config
 
 
-COMMANDS = {'rl-train', 'rl-eval', 'run-reference', 'compare-baselines', 'validate-demand', 'run-study'}
+COMMANDS = {'optimize', 'rl-train', 'rl-eval', 'run-reference', 'compare-baselines', 'validate-demand', 'run-study'}
 LOCAL_PROCESSES = {}
 
 
@@ -91,7 +91,10 @@ def execute(folder):
     try:
         config = read_config(folder / 'cenario.json')
         output = folder / 'execucao'
-        if state['command'] == 'run-study':
+        if state['command'] == 'optimize':
+            from .otimizacao import run_optimization
+            run_optimization(config, output)
+        elif state['command'] == 'run-study':
             from .repeticoes import run_study
             run_study(config, output)
         elif state['command'] in ('run-reference', 'validate-demand'):

@@ -8,7 +8,7 @@ import sumolib
 import traci
 
 from semaforos.cenario.configuracao import sumo_executable, validate_reference_plan
-from semaforos.cenario.demanda import create_demand
+from semaforos.cenario.demanda import create_demand, network_with_speed_limits
 from semaforos.cenario.planos import read_plans
 from semaforos.cenario.rede import baseline_values, network_programs, phase_bounds, phase_kind, validate_targets
 
@@ -42,7 +42,8 @@ def apply_candidate(config, candidate):
 def simulate(config, plans, network, candidate, output, seed):
     output.mkdir(parents=True, exist_ok=False)
     routes = create_demand(config, network, output, seed)
-    cmd = [str(sumo_executable()), "-n", str(config["network"]), "-r", str(routes),
+    network_path = network_with_speed_limits(config['network'], network, config['demand'], output / 'limites.net.xml')
+    cmd = [str(sumo_executable()), "-n", str(network_path), "-r", str(routes),
            "--begin", "0", "--end", str(config["duration_seconds"]),
            "--step-length", str(config["step_seconds"]), "--seed", str(seed),
            "--tripinfo-output", str(output / "tripinfo.xml"),
@@ -51,7 +52,7 @@ def simulate(config, plans, network, candidate, output, seed):
            "--statistic-output", str(output / "statistics.xml"),
            "--no-step-log", "true"]
     (output / "inputs.json").write_text(json.dumps({
-        "network": str(config["network"]), "plans": str(config["plans"]),
+        "network": str(network_path), "plans": str(config["plans"]),
         "plan_id": config["plan_id"], "targets": config["targets"],
         "reference_plans": {
             target["name"]: plans[target["name"]]["plans"].get(str(config["plan_id"]))

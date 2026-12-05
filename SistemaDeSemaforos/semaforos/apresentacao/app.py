@@ -1,20 +1,19 @@
-"""Interface Streamlit do piloto PPO/SUMO.
+"""Interface de simulação e otimização semafórica no SUMO.
 
 Inicie com: streamlit run interface.py
 """
 from semaforos.caminhos import PROJECT_ROOT
 
 import json
-import io
-from collections import deque
 from pathlib import Path
 
 import pandas as pd
 import streamlit as st
 import sumolib
 
-from semaforos.cenario.configuracao import read_config, with_detailed_metrics
+from semaforos.cenario.configuracao import control_parameters, read_config, with_detailed_metrics
 from semaforos.cenario.ciclos import adjusted_programs, include_adjusted_times, save_adjusted_network
+from semaforos.cenario.demanda import DEPARTURE_SPEED, ROAD_SPEED_LIMIT, motor_lanes
 from semaforos.cenario.demanda import planned_vehicle_count
 from semaforos.cenario.rede import network_programs, phase_action_spec
 from semaforos.apresentacao.sinais import signal_presentation
@@ -26,20 +25,18 @@ from semaforos.apresentacao.layout import (
     preparation_summary, select_workflow_tab, workflow_navigation, SETUP_TAB,
 )
 from semaforos.apresentacao.estudos import load_study_configuration
-from semaforos.apresentacao.gargalos import render_study
 from semaforos.apresentacao.resultados import (
-    COMPARISONS, MODEL_COMPARISONS, TRAIN_RESULTS, duration_label, execution_label, execution_section, render_execution_results,
+    duration_label, execution_label, optimization_signal_times, render_execution_results,
 )
 from semaforos.apresentacao.vias import identify_roads
 from semaforos.apresentacao.estado import configuration_key
+from semaforos.relatorios.metricas_otimizacao import saved_optimization_trials
 from semaforos.apresentacao.treinamento import adaptive_limits_editor
 from semaforos.simulacao.janela import measurement_window
-from semaforos.experimentos.repeticoes import study_plan
 from semaforos.cenario.pedestres import crossing_routes
 from semaforos.cenario.experimental import prepare_or_reuse, validate_experimental, intersection_names
-from semaforos.relatorios.catalogos import sumo_options, traci_getters, parameter_rows, metric_rows, training_workload
+from semaforos.relatorios.catalogos import sumo_options, traci_getters, parameter_rows, metric_rows
 from semaforos.relatorios.legendas import parameter_legend, metric_legend, metric_column_label, metric_legend_rows, portuguese_metric_table, SUMO_CATEGORIES
-from semaforos.algoritmos.registro import available_algorithms, get_algorithm
 
 
 ROOT = PROJECT_ROOT
@@ -106,6 +103,10 @@ def road_details(network_path, targets, names_version=0):
     names_file = ROOT / "dados/auditoria/nomes_vias_osm.json"
     osm_names = json.loads(names_file.read_text(encoding="utf-8"))["ways"] if names_file.exists() else {}
     details = identify_roads(network_data, targets, osm_names)
+    for edge in network_data.getEdges(withInternal=False):
+        lanes = motor_lanes(edge)
+        if lanes:
+            details[edge.getID()]['network_speed_kmh'] = round(min(lane.getSpeed() for lane in lanes) * 3.6, 1)
     return details
 
 
@@ -120,89 +121,49 @@ def map_pedestrian_routes(network_path, version, targets):
 
 
 
-def start_job(command, config, model=None, *, reference_model=None):
-    config = with_detailed_metrics(config)
-    options = {'reference_model': reference_model} if reference_model else {}
-    st.session_state.job = launch_job(config, command, RESULTS, model, **options)
-    st.session_state.pop('results_form_section', None)
-    st.session_state['results_next_section'] = execution_section(command, reference_model)
+def start_job(command, config):
+    st.session_state.job = launch_job(config, command, RESULTS)
     select_workflow_tab(RESULTS_TAB)
 
 
 st.set_page_config(page_title="Semáforos Rondon Norte", layout="wide")
 page_header()
 setup_tab, training_tab, results_tab, advanced_tab = workflow_navigation()
-jobs = saved_jobs(RESULTS)
+jobs = [job for job in saved_jobs(RESULTS)
+        if (read_json(job['folder'] / 'job.json') or {}).get('command') in ('optimize', 'run-reference', 'validate-demand')]
 show_results = st.session_state.ui_default_tab == RESULTS_TAB
-comparison_form_open = False
 
 with results_tab:
-    if show_results:
+    if show_results and jobs:
+        by_path = {str(job['folder']): job for job in jobs}
         current = st.session_state.get('job')
-        if current and current['folder'] not in {entry['folder'] for entry in jobs} and (current['folder'] / 'job.json').is_file():
-            jobs = [current, *jobs]
-        states = {str(entry['folder']): read_json(entry['folder'] / 'job.json') or {} for entry in jobs}
-        jobs = [entry for entry in jobs if states[str(entry['folder'])].get('command') != 'compare-baselines']
-        by_path = {str(entry['folder']): entry for entry in jobs}
-        sections = {path: execution_section(states[path].get('command'), states[path].get('reference_model'))
-                    for path in by_path}
-        execution_labels = {path: execution_label(path) for path in by_path}
-        active_path = next((str(entry['folder']) for entry in jobs
-                            if job_state(entry)['status'] in ('starting', 'running')), '')
-        current_path = str(current['folder']) if current else active_path
-        pending_section = st.session_state.pop('results_next_section', None)
-        if pending_section or 'results_section' not in st.session_state:
-            st.session_state['results_section'] = pending_section or sections.get(current_path, TRAIN_RESULTS)
-        results_section = st.radio('Área dos resultados', [TRAIN_RESULTS, COMPARISONS, MODEL_COMPARISONS], horizontal=True,
-                                   format_func=lambda area: 'Modelo × tempos iniciais' if area == COMPARISONS else area,
-                                   label_visibility='collapsed', key='results_section')
-        comparison_form_open = (results_section != TRAIN_RESULTS
-                                and st.session_state.get('results_form_section') == results_section)
-        choices = {path: entry for path, entry in by_path.items() if sections[path] == results_section}
-        if choices and not comparison_form_open:
-            saved_selections = st.session_state.setdefault('results_saved_selections', {})
-            if current_path not in choices:
-                previous = saved_selections.get(results_section)
-                current_path = previous if previous in choices else next(iter(choices))
-            execution_key = {
-                TRAIN_RESULTS: 'results_training_execution',
-                COMPARISONS: 'results_comparison_execution',
-                MODEL_COMPARISONS: 'results_model_comparison_execution',
-            }[results_section]
-            # O Streamlit recria o seletor quando a lista muda. A execução
-            # acompanhada continua sendo a escolhida pelo callback.
-            st.session_state[execution_key] = current_path
+        current_path = str(current['folder']) if current else ''
+        if current_path not in by_path:
+            current_path = next(iter(by_path))
+        st.session_state['results_execution'] = current_path
 
-            def follow_execution(key, entries):
-                selected = entries.get(st.session_state.get(key))
-                if selected is not None:
-                    st.session_state.job = selected
+        def follow_execution(entries):
+            st.session_state.job = entries[st.session_state['results_execution']]
 
-            history_label = 'Execução' if results_section == TRAIN_RESULTS else 'Comparação salva'
-            followed = st.selectbox(history_label, list(choices), format_func=execution_labels.__getitem__,
-                                    key=execution_key, on_change=follow_execution, args=(execution_key, choices))
-            st.session_state.job = choices[followed]
-            saved_selections[results_section] = followed
-        elif not choices:
-            st.session_state.pop('job', None)
-        if results_section != TRAIN_RESULTS and not comparison_form_open:
-            st.button('Nova comparação', on_click=st.session_state.__setitem__,
-                      args=('results_form_section', results_section))
-    current_results = st.container()
-    if show_results and not comparison_form_open and st.session_state.get('job'):
+        followed = st.selectbox('Execução', list(by_path), format_func=execution_label,
+                                key='results_execution', on_change=follow_execution, args=(by_path,))
+        st.session_state.job = by_path[followed]
         job = st.session_state.job
-        if (job['folder'] / 'cenario.json').is_file():
-            def load_execution_draft(path):
-                if error := load_study_configuration(path):
-                    st.session_state['results_load_error'] = error
-                else:
-                    select_workflow_tab(SETUP_TAB)
 
-            st.button('Carregar configurações desta execução',
-                      help='Usa a configuração salva como um novo rascunho em Cenário e tráfego.',
-                      on_click=load_execution_draft, args=(job['folder'] / 'cenario.json',))
-            if error := st.session_state.pop('results_load_error', None):
-                st.error(error)
+        def load_execution_draft(path):
+            if error := load_study_configuration(path):
+                st.session_state['results_load_error'] = error
+            else:
+                select_workflow_tab(SETUP_TAB)
+
+        st.button('Carregar configurações desta execução',
+                  help='Usa a configuração salva como um novo rascunho em Cenário e tráfego.',
+                  on_click=load_execution_draft, args=(job['folder'] / 'cenario.json',))
+        if error := st.session_state.pop('results_load_error', None):
+            st.error(error)
+    elif show_results:
+        st.session_state.pop('job', None)
+    current_results = st.container()
 
 with setup_tab:
     source = st.session_state.get('study_source')
@@ -240,12 +201,12 @@ with setup_tab:
 
 import copy
 limits_config = copy.deepcopy(base)
-limits_config.setdefault('control', dict(base['ppo']))['action_mode'] = 'phase_durations'
+limits_config['control'] = {**control_parameters(base), 'action_mode': 'phase_durations'}
 programs = network_programs(network)
 selected_specs = phase_action_spec(limits_config, programs)[1]
 max_yellow = max(s['durations_seconds'][1] for s in selected_specs if s['kind'] == 'yellow')
 max_clearance = max(s['durations_seconds'][1] for s in selected_specs if s['kind'] == 'all_red')
-maximum_cycle = float(base.get('control', base['ppo']).get('maximum_cycle_seconds', 3600))
+maximum_cycle = float(control_parameters(base).get('maximum_cycle_seconds', 3600))
 warmup_seconds = float(base.get('measurement', {}).get('warmup_seconds', 0))
 
 @st.fragment
@@ -325,33 +286,24 @@ traffic_values = st.session_state['traffic_configuration_values']
 with training_tab:
     training_focus = st.session_state.get('configuration_focus')
     training_focus_object = {}
-    if training_focus in ('seeds', 'ppo', 'objectives', 'green_limits'):
+    if training_focus in ('seeds', 'objectives', 'green_limits'):
         st.session_state.pop('configuration_focus', None)
         training_focus_object = st.session_state.pop('configuration_focus_object', {})
-    restored_study = st.session_state.get('study_source', {}).get('kind') in ('duplicate', 'recovered')
-    algorithm_names = sorted(available_algorithms(), key=lambda name: name != 'PPO')
-    saved_algorithm = get_algorithm(base.get('algorithm', 'PPO')).name
-    selected_algorithm = st.selectbox('Algoritmo de treinamento', algorithm_names,
-        index=algorithm_names.index(saved_algorithm), key=configuration_key('Algoritmo de treinamento'))
-    algorithm_key = get_algorithm(selected_algorithm).config_key
-    default_weights = {'waiting': 1.0, 'queues': 1.0, 'travel': 1.0}
+    candidates = st.number_input('Quantidade de planos candidatos', min_value=1, max_value=20,
+                                 value=int(base.get('optimization', {}).get('candidates', 3)),
+                                 key=configuration_key('optimization_candidates'))
+    st.caption('A busca simula os tempos iniciais e os candidatos com a mesma demanda e semente.')
+    can_coordinate = len({target['name'] for target in base['targets']}) > 1
+    default_weights = {'waiting': 1.0, 'queues': 1.0, 'travel': 1.0, 'corridor': float(can_coordinate)}
     weights = {**default_weights, **base.get('objectives', {})}
-    w_wait, w_queue, w_travel = 1.0, 1.0, 1.0
-    algorithm_budget = int(base.get(algorithm_key, {}).get('total_timesteps', 2048))
-    total_steps = st.number_input('Quantidade de decisões para treinar', min_value=2,
-        value=algorithm_budget, step=128, help=config_help('total_timesteps'),
-        key=configuration_key(f'Quantidade de decisões para treinar_{selected_algorithm}'))
+    weights['corridor'] = weights['corridor'] if can_coordinate else 0.0
+    w_wait = w_queue = w_travel = 1.0
+    w_corridor = default_weights['corridor']
     start_training_controls = st.container()
     phase_table = None
-    with st.expander("Configurações avançadas", expanded=training_focus in ('seeds', 'ppo', 'objectives', 'green_limits')):
-        gui = st.toggle('Ver simulação durante o treino', value=restored_study and bool(base.get('control', base['ppo']).get('gui', False)),
-                        key=configuration_key('Ver simulação durante o treino'))
-        gui_delay = int(base.get('control', base['ppo']).get('gui_delay_milliseconds', 0))
-        if gui:
-            gui_delay = st.number_input('Atraso da visualização (ms por passo)', min_value=0, max_value=2000,
-                value=gui_delay, step=10, help='Zero executa o mais rápido possível. Aumente para observar os movimentos mais devagar.', key=configuration_key('Atraso da visualização (ms por passo)'))
+    with st.expander("Configurações avançadas", expanded=training_focus in ('seeds', 'objectives', 'green_limits')):
         if experimental_ready:
-            with st.expander('Limites de verde do treinamento', expanded=training_focus == 'green_limits'):
+            with st.expander('Limites de verde da otimização', expanded=training_focus == 'green_limits'):
                 target_names = {t['tls_id']: t['name'] for t in base['targets']}
                 crossing_key = configuration_key('green_limits_crossing')
                 focused_crossing = target_names.get(training_focus_object.get('tls_id'))
@@ -366,43 +318,28 @@ with training_tab:
                           for edge, info in details.items()}
                 phase_table = adaptive_limits_editor(base, selected_specs, labels, key=f'adaptive_limits_{network}',
                                                      selected_crossing=crossing, map_only=True)
-        st.caption("Sementes tornam o estudo reproduzível. Use valores diferentes para treino e avaliação. Os pesos indicam quais objetivos o algoritmo prioriza.")
+        st.caption("A semente torna a busca reproduzível. Os pesos indicam quais objetivos a busca prioriza.")
         seed = st.number_input("Semente", min_value=0, value=int(base["seeds"][0]), help=config_help("seeds"), key=configuration_key('Semente'))
-        evaluation_seeds = st.text_input("Sementes de avaliação (separadas por vírgula)",
-                                         value=", ".join(map(str, base.get("evaluation", {}).get("seeds", [101, 102, 103]))), help=config_help("evaluation.seeds"), key=configuration_key('Sementes de avaliação (separadas por vírgula)'))
         custom_weights = st.checkbox('Personalizar pesos do objetivo', value=weights != default_weights, key=configuration_key('Personalizar pesos do objetivo'))
         if custom_weights:
             w_wait = st.number_input("Prioridade: espera", min_value=0.0, value=float(weights['waiting']), step=0.1, help=config_help("objectives.waiting"), key=configuration_key('Prioridade: espera'))
             w_queue = st.number_input("Prioridade: filas", min_value=0.0, value=float(weights['queues']), step=0.1, help=config_help("objectives.queues"), key=configuration_key('Prioridade: filas'))
             w_travel = st.number_input("Prioridade: tempo de viagem (aproximação)", min_value=0.0, value=float(weights['travel']), step=0.1, help=config_help("objectives.travel"), key=configuration_key('Prioridade: tempo de viagem (aproximação)'))
-        decision = st.number_input("Intervalo de decisão (s)", min_value=1, value=int(base["ppo"]["decision_seconds"]), help=config_help("decision_seconds"), key=configuration_key('Intervalo de decisão (s)'))
-        algorithm_parameters = {}
-        algorithm_parameters_text = None
-        if selected_algorithm == "PPO":
-            algorithm_parameters['n_epochs'] = st.number_input("Épocas por coleta", min_value=1,
-                value=int(base["ppo"]["n_epochs"]), help=config_help("n_epochs"), key=configuration_key('Épocas por lote'))
-            algorithm_parameters['n_steps'] = st.number_input("Passos por coleta", min_value=2,
-                value=int(base["ppo"]["n_steps"]), help=config_help("n_steps"), key=configuration_key('Passos por coleta'))
-            algorithm_parameters['batch_size'] = st.number_input("Tamanho do minibatch", min_value=2,
-                value=int(base["ppo"]["batch_size"]), help=config_help("batch_size"), key=configuration_key('Tamanho do minibatch'))
-        elif selected_algorithm == "A2C":
-            from semaforos.algoritmos.a2c import DEFAULT_N_STEPS
-
-            algorithm_parameters['n_steps'] = st.number_input("Passos por coleta", min_value=1,
-                value=int(base.get(algorithm_key, {}).get('n_steps', DEFAULT_N_STEPS)),
-                help='Decisões coletadas antes de cada atualização do A2C.', key=configuration_key('Passos por coleta A2C'))
-        else:
-            algorithm_parameters_text = st.text_area("Parâmetros específicos do algoritmo (JSON)", value="{}",
-                help="Objeto com parâmetros aceitos pelo adaptador.", key=configuration_key('Parâmetros específicos do algoritmo (JSON)'))
+            if can_coordinate:
+                w_corridor = st.number_input("Prioridade: corredor verde", min_value=0.0,
+                    value=float(weights['corridor']), step=0.1, help=config_help('objectives.corridor'),
+                    key=configuration_key('Prioridade: corredor verde'))
+        if can_coordinate:
+            st.caption('Corredor verde: a busca pontua pares de cruzamentos da Rondon Pacheco em que o mesmo veículo passa no verde, sem parar entre eles.')
         with st.expander('Indicadores e critérios da análise detalhada'):
             st.markdown(
-                'Coleta automática em todas as execuções:\n'
+                'Indicadores detalhados da simulação com os tempos iniciais:\n'
                 '- Velocidade e ocupação das faixas\n'
                 '- CO₂, CO, HC, NOx, partículas, combustível e eletricidade\n'
                 '- Teletransportes e colisões\n'
                 '- CPU e memória\n'
                 '- Faixas, movimentos, filas em metros e bloqueios\n'
-                '- Frenagens, paradas, velocidade e TTC explorat?rio\n'
+                '- Frenagens, paradas, velocidade e TTC exploratório\n'
                 '- Indicadores por classe de veículo'
             )
             thresholds = dict(base.get('metrics', {}).get('thresholds', {}))
@@ -437,15 +374,20 @@ def configured():
                  "to_edge": row.get("to_edge") or ""}
         if isinstance(row.get('destinations'), list):
             entry['destinations'] = row['destinations']
+        for field in (ROAD_SPEED_LIMIT, DEPARTURE_SPEED):
+            if pd.notna(row.get(field)):
+                entry[field] = float(row[field])
         if entry['vehicles_per_hour'] > 0 and (departure := departure_points.get(entry['from_edge'])):
             entry['departure'] = departure
         entries.append(entry)
     config["demand"] = {"mode": "edge_volumes", "edge_volumes": entries, "synthetic": True}
     if vehicle_types:
         config["demand"]["vehicle_types"] = vehicle_types
-    if w_wait + w_queue + w_travel <= 0:
+    if w_wait + w_queue + w_travel + w_corridor <= 0:
         raise ValueError("Escolha ao menos uma prioridade positiva")
     config["objectives"] = {"waiting": float(w_wait), "queues": float(w_queue), "travel": float(w_travel)}
+    if w_corridor:
+        config['objectives']['corridor'] = float(w_corridor)
     config["duration_seconds"] = int(duration)
     config['measurement'] = {'warmup_seconds': warmup_seconds, 'start_seconds': warmup_seconds, 'end_seconds': float(duration)}
     if pedestrian_enabled:
@@ -466,27 +408,17 @@ def configured():
         if planned_vehicles <= 0:
             raise ValueError('Informe veículos por hora em pelo menos uma entrada para gerar tráfego nesta duração de simulação')
     config["seeds"] = [int(seed)]
-    try:
-        parsed_seeds = [int(item.strip()) for item in evaluation_seeds.split(",") if item.strip()]
-    except ValueError:
-        raise ValueError('Informe sementes de avaliação como números inteiros separados por vírgulas') from None
-    if not parsed_seeds or len(set(parsed_seeds)) != len(parsed_seeds) or int(seed) in parsed_seeds:
-        raise ValueError("Informe sementes de avaliação distintas e diferentes da semente do treino")
-    config["evaluation"] = {"seeds": parsed_seeds}
+    config["optimization"] = {"candidates": int(candidates)}
     config["metrics"] = {"thresholds": thresholds}
     config = with_detailed_metrics(config)
-    config["ppo"] = {**base["ppo"], "decision_seconds": int(decision), "gui": bool(gui),
-                     "action_mode": "adaptive_signals",
+    config["control"] = {**control_parameters(base), "gui": False,
+                         "action_mode": "phase_durations",
                      "phase_types": ["green", "yellow", "all_red"],
                      "duration_limits": {"yellow": {"maximum_seconds": float(max_yellow)},
                                          "all_red": {"maximum_seconds": float(max_clearance)}},
                      "phase_duration_bounds": {row["key"]: {"minimum_seconds": float(row["minimum_seconds"]),
                                                              "maximum_seconds": min(float(row["maximum_seconds"]), float(max_yellow) if row["type"] == "Amarelo" else float(max_clearance) if row["type"] == "Intervalo de segurança" else float(row["maximum_seconds"]))}
                                                for row in phase_table.to_dict("records")}, "maximum_cycle_seconds": float(maximum_cycle)}
-    config["algorithm"] = selected_algorithm
-    config["control"] = {key: config["ppo"][key] for key in (
-        "decision_seconds", "gui", "action_mode", "phase_types", "duration_limits", "phase_duration_bounds", "maximum_cycle_seconds")}
-    config['control']['gui_delay_milliseconds'] = int(gui_delay)
     if joint:
         # Os pisos geométricos não são removidos por ajustes avançados na interface.
         floors = base["experimental"]["minimum_durations"]
@@ -495,14 +427,6 @@ def configured():
             bounds["minimum_seconds"] = max(floor, bounds.get("minimum_seconds", floor))
         largest_clearance = max(value for key, value in floors.items() if int(key.rsplit(":", 1)[1]) % 3 == 2)
         config["control"]["duration_limits"]["all_red"]["maximum_seconds"] = max(float(max_clearance), largest_clearance)
-        config["ppo"].update(config["control"])
-    parameters = algorithm_parameters
-    if algorithm_parameters_text is not None:
-        parameters = json.loads(algorithm_parameters_text)
-        if not isinstance(parameters, dict):
-            raise ValueError("Parâmetros específicos devem ser um objeto JSON")
-    config[algorithm_key] = {**config.get(algorithm_key, {}), **parameters,
-                             "total_timesteps": int(total_steps)}
     if joint:
         validate_experimental(config)
     measurement_window(config)
@@ -512,27 +436,26 @@ def configured():
     effective_programs = adjusted_programs(config, programs, cycle_edits)
     if cycle_edits:
         include_adjusted_times(config['control'], effective_programs, cycle_edits)
-        config['ppo'].update(config['control'])
     phase_action_spec(config, effective_programs)
     from semaforos.cenario.demanda import validate_vehicle_types
     validate_vehicle_types(config)
     if cycle_edits:
         save_adjusted_network(config, cycle_edits, RESULTS / 'redes_ajustadas')
         validate_experimental(config)
+    for legacy in ('algorithm', 'ppo', 'a2c', 'evaluation', 'study'):
+        config.pop(legacy, None)
     return config
 
 
 with advanced_tab:
     st.subheader("Referência técnica")
-    st.caption("Consulta opcional. Você não precisa alterar estes catálogos para iniciar um treino.")
+    st.caption("Consulta opcional. Você não precisa alterar estes catálogos para iniciar a otimização.")
     if experimental_ready and st.session_state.get('ui_default_tab') == 'Referência técnica':
         with st.expander('Programas iniciais da rede'):
             timing_labels = road_labels(network, tuple((t['tls_id'], t['name']) for t in base['targets']))
             preparation_summary(selected_rows, base['experimental'].get('external_repaired', []),
                                 signal_presentation(base, timing_labels))
-    with st.expander('Dicionário rápido: o que significam os termos?'):
-        st.markdown('**Simulação:** uma execução que representa o trânsito durante o período escolhido.\n\n**Treinamento:** repetição de simulações para o algoritmo aprender.\n\n**Decisão:** escolha feita pelo algoritmo para controlar os sinais.\n\n**Etapa:** movimentos que recebem verde juntos.\n\n**Ciclo:** sequência completa das etapas de um conjunto de semáforos.\n\n**Avaliação:** comparação do modelo treinado com os tempos iniciais, em simulações reservadas para esse fim.')
-    tab_options, tab_parameters, tab_metrics = st.tabs(["Opções SUMO", "Parâmetros de treinamento", "Dicionário de métricas"])
+    tab_options, tab_parameters, tab_metrics = st.tabs(["Opções SUMO", "Parâmetros do cenário", "Dicionário de métricas"])
 configuration_error = None
 raw_configuration_error = None
 
@@ -561,31 +484,15 @@ with tab_options:
                        "sumo_options.csv", "text/csv")
 
 with tab_parameters:
-    st.caption("A coluna ‘legenda em português’ explica cada configuração. Passe o mouse no ícone de ajuda dos campos para ver seu significado.")
-    st.write("Episódios são execuções do SUMO. O parâmetro `total_timesteps` determina o orçamento do treino.")
-    if selected_algorithm == "PPO":
-        st.caption("No PPO, `n_epochs=10` faz dez passagens de otimização por coleta.")
     if current_config is not None:
-        try:
-            workload = training_workload(current_config)
-            st.dataframe(pd.DataFrame([{"quantidade": name, "valor": value} for name, value in workload.items()]), hide_index=True)
-            st.caption("Previsão para um ambiente, sem cancelamento ou interrupção por KL. Passos são arredondados para coletas completas; episódios dependem do horizonte e intervalo de decisão.")
-        except ValueError as error:
-            st.error(friendly_configuration_error(error))
         downloadable_table(parameter_rows(current_config), "effective_parameters.csv", "Baixar todos os parâmetros atuais")
         st.download_button("Baixar cenário atual", json.dumps(current_config, ensure_ascii=False, indent=2, default=str),
                            "cenario.json", "application/json")
-        st.caption("Inclui os campos do cenário, os argumentos do algoritmo e as opções enviadas ao SUMO. O comando e a semente de cada episódio ficam em run_config.json. O manifest.json registra versões e hashes.")
-    benchmark_path = ROOT / "dados/auditoria/benchmark_ppo_10_epocas.json"
-    if benchmark_path.is_file():
-        st.write("Medição local de viabilidade computacional")
-        st.json(json.loads(benchmark_path.read_text(encoding="utf-8")))
-    st.warning("Tempo de execução viável não demonstra convergência. Use demanda representativa e avaliação independente. O cenário conjunto usa programas sintéticos, sem reproduzir os planos reais.")
 
 with tab_metrics:
     st.info("1 veículo·s equivale a um veículo durante um segundo. Exemplo: 10 veículos parados durante 30 s = 300 veículo·s. P95 é o percentil 95; uma célula vazia significa ausência de valor válido, não zero.")
     if current_config is not None:
-        downloadable_table(metric_rows(current_config), "metrics_catalog.csv", "Baixar tabela de métricas coletadas")
+        downloadable_table(metric_rows(current_config), "metrics_catalog.csv", "Baixar catálogo de métricas (.csv)")
     st.caption("A avaliação exporta runs.csv, signals.csv, aggregate.csv, comparison.png, report.md e summary.json. Viagens incompletas são contadas, mas ficam fora das estatísticas de viagem; std de viagens é populacional e std entre execuções é amostral.")
     with st.expander(f"Todas as consultas TraCI disponíveis na instalação ({len(queries)})"):
         st.write("Inventário da API, incluindo identificadores, geometria e estruturas. A disponibilidade de uma consulta não significa que ela esteja no relatório; detectores e pedestres dependem dos elementos da rede.")
@@ -594,50 +501,32 @@ with tab_metrics:
         st.download_button("Baixar catálogo completo TraCI", pd.DataFrame(queries).to_csv(index=False).encode("utf-8-sig"),
                            "traci_queries.csv", "text/csv")
 
-active = any(job_state(job)['status'] in ('starting', 'running') for job in saved_jobs(RESULTS))
+active = any(job_state(job)['status'] in ('starting', 'running') for job in jobs)
 with setup_tab:
+    show_sumo = st.checkbox('Abrir SUMO-GUI na simulação inicial', key=configuration_key('reference_gui'))
     simulate, continue_training = st.columns(2)
     if simulate.button("Simular com os tempos iniciais", disabled=active, type='primary'):
         try:
-            start_job("run-reference", configured())
+            reference_config = configured()
+            reference_config['control']['gui'] = show_sumo
+            start_job("run-reference", reference_config)
             st.rerun()
         except Exception as error:
             st.error(friendly_configuration_error(error))
-    continue_training.button('Continuar: preparar o treinamento', on_click=select_workflow_tab, args=(TRAINING_TAB,))
+    continue_training.button('Continuar para a otimização', on_click=select_workflow_tab, args=(TRAINING_TAB,))
 
 with start_training_controls:
     if active:
         st.info('Já existe uma execução em andamento. Aguarde a conclusão ou interrompa na etapa Resultados para iniciar outra.')
     configuration_summary(current_config, configuration_error, baseline=base, raw_error=raw_configuration_error)
-    if st.button("Iniciar treinamento", disabled=active or current_config is None, type="primary"):
+    if st.button("Iniciar otimização", disabled=active or current_config is None, type="primary"):
         try:
-            start_job("rl-train", configured())
+            start_job("optimize", configured())
             st.rerun()
         except Exception as error:
             st.error(friendly_configuration_error(error))
 
-with training_tab:
-    with st.expander('Treinamentos independentes e avaliações automáticas'):
-        training_seed_text = st.text_input('Sementes dos treinamentos independentes (separadas por vírgula)',
-            value=', '.join(map(str, base.get('study', {}).get('training_seeds', [11, 22, 33]))))
-        planned_study = None
-        try:
-            study_config = configured()
-            study_config['study'] = {'training_seeds': [int(s.strip()) for s in training_seed_text.split(',') if s.strip()]}
-            planned_study = study_plan(study_config)
-            st.write(f"{planned_study['repetitions']} treinos independentes; {planned_study['evaluation_episodes']} episódios de avaliação; {planned_study['requested_training_timesteps']} passos de treino solicitados no total.")
-            st.caption('Cada modelo é treinado com uma semente diferente e avaliado nas sementes reservadas acima. O agregado separa variação entre treinamentos de variação entre sementes de avaliação. Só começa ao clicar no botão.')
-        except (ValueError, TypeError) as error:
-            st.caption(f'Plano de repetições indisponível: {error}')
-        if st.button('Executar treinos e avaliações repetidos', disabled=active or planned_study is None):
-            try:
-                start_job('run-study', study_config)
-                st.rerun()
-            except Exception as error:
-                st.error(friendly_configuration_error(error))
-
-
-results_job = st.session_state.get('job') if show_results and not comparison_form_open else None
+results_job = st.session_state.get('job') if show_results else None
 was_running = bool(results_job and job_state(results_job)['status'] in ('starting', 'running'))
 
 
@@ -660,16 +549,11 @@ def progress_panel():
     progress = read_json(job['output'] / 'progress.json') or {}
     execution_config = read_json(job['folder'] / 'cenario.json') or {}
     if running:
-        if state.get('command') == 'rl-train' and execution_config:
-            algorithm = execution_config.get('algorithm', 'PPO')
-            target_steps = execution_config.get(get_algorithm(algorithm).config_key, {}).get('total_timesteps', 2048)
-            done_steps = progress.get('timesteps', 0)
-            st.progress(min(1.0, done_steps / target_steps), text=f'{done_steps} de {target_steps} decisões de treino')
         live_output = job['output']
-        if progress.get('active_output'):
-            live_output = Path(progress['active_output'])
-            stage = {'training': 'treino', 'evaluation': 'avaliação'}.get(progress['stage'], progress['stage'])
-            st.caption(f"Repetição {progress['repetition']} de {progress['total_repetitions']} · {stage}")
+        if total := progress.get('total_trials'):
+            completed = progress['completed_trials']
+            st.progress(completed / total, text=f'{completed} de {total} planos avaliados')
+            live_output /= f'plano_{completed:02d}'
         live = read_json(live_output / 'live.json')
         if live:
             metrics = [
@@ -683,125 +567,31 @@ def progress_panel():
                 column.metric(label, value)
         return
 
-    if results_section != TRAIN_RESULTS:
-        download_label = 'Baixar Excel desta comparação'
-    elif state.get('command') == 'rl-train' or (job['output'] / 'training_episodes.csv').is_file():
-        download_label = 'Baixar Excel deste treino'
-    else:
-        download_label = 'Baixar Excel desta simulação'
-    evaluation = None
-    if state.get('command') == 'rl-train':
-        model = (read_json(job['output'] / 'summary.json') or {}).get('model')
-        if model:
-            for entry in jobs:
-                candidate = read_json(entry['folder'] / 'job.json') or {}
-                if (candidate.get('command') == 'rl-eval' and candidate.get('status') == 'completed'
-                        and not candidate.get('reference_model')
-                        and candidate.get('model') and Path(candidate['model']) == Path(model)):
-                    evaluation = entry['output']
-                    break
+    if state.get('command') == 'optimize':
+        summary = read_json(job['output'] / 'summary.json') or {}
+        if summary.get('trials'):
+            best = summary['best_trial']
+            st.write(f'Melhor pontuação: plano {best}.' if best else 'Os tempos iniciais tiveram a melhor pontuação.')
+            trials = saved_optimization_trials(job['output'], summary)
+            downloadable_table(trials, 'optimization_trials.csv', 'Baixar métricas da otimização (.csv)')
+            signal_times = optimization_signal_times(job['output'], summary)
+            if not signal_times.empty:
+                st.download_button('Baixar tempos dos semáforos (.csv)',
+                    signal_times.to_csv(index=False).encode('utf-8-sig'), file_name='tempos_semaforos.csv',
+                    mime='text/csv', on_click='ignore')
+        plan = job['output'] / 'melhor_plano.net.xml'
+        if plan.is_file():
+            st.download_button('Baixar rede SUMO com o plano selecionado', plan.read_bytes(), file_name=plan.name)
     render_execution_results(job['output'], f"results_{job['folder']}", 'Métricas',
-                             download_label=download_label, evaluation=evaluation)
+                             download_label=None if state.get('command') == 'optimize' else 'Baixar resultados em Excel')
 
 
-
-if show_results and not comparison_form_open:
+if show_results:
     with current_results:
-        if not st.session_state.get("job"):
-            if results_section == TRAIN_RESULTS:
-                st.info('Inicie uma simulação ou um treinamento para ver os resultados aqui.')
-                st.button('Ir para o treinamento', on_click=select_workflow_tab, args=(TRAINING_TAB,))
+        if not results_job:
+            st.info('Inicie uma simulação ou otimização para ver os resultados aqui.')
+            st.button('Ir para a otimização', on_click=select_workflow_tab, args=(TRAINING_TAB,))
         if was_running:
             st.fragment(run_every='2s')(progress_panel)()
         else:
             progress_panel()
-
-def render_new_comparison(compare_models):
-    with current_results:
-        st.button('Voltar aos resultados', on_click=st.session_state.pop, args=('results_form_section', None))
-        st.subheader('Nova comparação')
-        models = sorted(RESULTS.glob('**/*_model.zip'), key=lambda p: p.stat().st_mtime, reverse=True)
-        if len(models) < (2 if compare_models else 1):
-            if compare_models and models:
-                st.info('Você tem 1 modelo salvo. Treine mais um no mesmo cenário para comparar os dois.')
-                if st.button('Abrir área de comparação com o programa original'):
-                    st.session_state.pop('results_form_section', None)
-                    st.session_state['results_next_section'] = COMPARISONS
-                    st.rerun()
-            else:
-                st.info('Nenhum modelo salvo. Conclua dois treinos no mesmo cenário para comparar os modelos.'
-                        if compare_models else 'Nenhum modelo salvo. Conclua um treino para compará-lo com os tempos iniciais.')
-            st.button('Ir para o treinamento', on_click=select_workflow_tab, args=(TRAINING_TAB,))
-            return
-
-        model_jobs = {entry['output']: str(entry['folder']) for entry in jobs}
-        model_names = {
-            str(model): execution_labels[model_jobs[model.parent]] if model.parent in model_jobs else str(model.relative_to(RESULTS))
-            for model in models
-        }
-        if compare_models:
-            st.caption('Escolha o modelo que quer avaliar (A) e o que vai servir de referência (B).')
-        else:
-            st.caption('O teste roda o modelo treinado e o programa original dos semáforos com a mesma demanda.')
-        selected_model = st.selectbox('Modelo A' if compare_models else 'Modelo treinado', list(model_names),
-                                      index=0 if len(model_names) == 1 else None,
-                                      format_func=model_names.__getitem__, placeholder='Selecione um treino salvo')
-        if not selected_model:
-            return
-        reference_model = None
-        comparison_seeds = ''
-        if compare_models:
-            reference_model = st.selectbox('Modelo B (referência)', [path for path in model_names if path != selected_model],
-                                           index=None, format_func=model_names.__getitem__,
-                                           placeholder='Selecione outro treino salvo')
-            if not reference_model:
-                return
-            st.caption('Os dois modelos usarão o mesmo cenário, demanda e sementes de avaliação.')
-        use_current_config = False
-        if not compare_models or st.toggle('Personalizar a avaliação'):
-            scenario_source = st.radio('Cenário do teste', ['Salvo no treino', 'Em edição'], horizontal=True,
-                                       help='Em edição usa o cenário e a demanda definidos agora em Cenário e tráfego.')
-            use_current_config = scenario_source == 'Em edição'
-            if compare_models:
-                comparison_seeds = st.text_input('Sementes de avaliação para os dois modelos', placeholder='Ex.: 101, 102, 103',
-                                                 help='Deixe em branco para usar as sementes do cenário. Use sementes diferentes das usadas nos dois treinos.')
-        if st.button('Iniciar novo teste', type='primary',
-                     disabled=active or (use_current_config and current_config is None)):
-            try:
-                model = Path(selected_model).resolve()
-                if not model.is_file():
-                    raise ValueError("Selecione um arquivo de modelo treinado que esteja disponível")
-                manifest = read_json(model.parent / 'manifest.json') or {}
-                if use_current_config:
-                    comparison_config = configured()
-                elif model.parent in model_jobs:
-                    comparison_config = read_config(Path(model_jobs[model.parent]) / 'cenario.json')
-                else:
-                    comparison_config = manifest.get('config')
-                    if not comparison_config:
-                        raise ValueError("A configuração do treino não está disponível. Use o cenário atual para comparar este modelo.")
-                algorithm = manifest.get('algorithm', comparison_config.get('algorithm', 'PPO'))
-                if algorithm.upper() != comparison_config.get('algorithm', 'PPO').upper():
-                    raise ValueError(f'Este modelo usa {algorithm}. Escolha o mesmo algoritmo em Treinamento.')
-                if comparison_seeds.strip():
-                    try:
-                        seeds = [int(seed.strip()) for seed in comparison_seeds.split(',')]
-                    except ValueError as error:
-                        raise ValueError('Informe sementes inteiras separadas por vírgulas.') from error
-                    if min(seeds) < 0 or len(set(seeds)) != len(seeds):
-                        raise ValueError('Use sementes distintas e não negativas.')
-                    comparison_config = {**comparison_config, 'evaluation': {
-                        **comparison_config.get('evaluation', {}), 'seeds': seeds}}
-                if reference_model:
-                    seeds = comparison_config.get('evaluation', {}).get('seeds') or comparison_config['seeds']
-                    baseline_manifest = read_json(Path(reference_model).parent / 'manifest.json') or {}
-                    if any(saved.get('training_seed') in seeds for saved in (manifest, baseline_manifest)):
-                        raise ValueError('Uma das sementes de avaliação foi usada no treinamento. Escolha sementes diferentes das usadas nos dois treinos.')
-                start_job('rl-eval', comparison_config, model, reference_model=reference_model)
-                st.rerun()
-            except Exception as error:
-                st.error(friendly_configuration_error(error))
-
-
-if comparison_form_open:
-    render_new_comparison(results_section == MODEL_COMPARISONS)

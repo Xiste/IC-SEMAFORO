@@ -15,7 +15,7 @@ import traci
 from gymnasium import spaces
 
 from semaforos.cenario.configuracao import sumo_executable, control_parameters
-from semaforos.cenario.demanda import create_demand
+from semaforos.cenario.demanda import create_demand, network_with_speed_limits
 from semaforos.relatorios.metricas import planned_vehicle_count
 from semaforos.cenario.mapeamento import mapping_report, require_validated_targets
 from semaforos.cenario.rede import phase_bounds, phase_kind, phase_action_spec
@@ -25,6 +25,7 @@ from semaforos.cenario.pedestres import create_pedestrian_demand
 from semaforos.simulacao.pedestres import PedestrianMetrics
 from semaforos.simulacao.observacao import IntersectionMetrics, LiveMetrics
 from semaforos.simulacao.cores import SignalColorTimes
+from semaforos.simulacao.corredor import GreenCorridor
 from semaforos.simulacao.janela import measurement_window
 from semaforos.simulacao.detalhes import DetailedMetrics
 from semaforos.arquivos import write_json
@@ -43,6 +44,7 @@ class SemaforosEnv(gym.Env):
         self.output = Path(output).resolve()
         self.output.mkdir(parents=True, exist_ok=True)
         _, self.network, self.programs = load_scenario(config)
+        self.sumo_network_path = None
         self.targets = config["targets"]
         if not self.targets:
             raise ValueError("PPO precisa de ao menos um semáforo mapeado")
@@ -157,6 +159,10 @@ class SemaforosEnv(gym.Env):
         self.real_started = time.perf_counter()
         routes = create_demand(self.demand_config, self.network, folder, self.seed_value,
                                allow_empty_edge_demand=self.allow_empty_edge_demand)
+        if self.sumo_network_path is None:
+            self.sumo_network_path = network_with_speed_limits(
+                self.config['network'], self.network, self.demand_config['demand'],
+                self.output / f'limites_{uuid.uuid4().hex[:12]}.net.xml')
         pedestrian_routes, planned_people = create_pedestrian_demand(self.demand_config, folder)
         # Comparar viagens, horários, tipos e pedestres, removendo comentários de geração.
         digest = hashlib.sha256()
@@ -173,13 +179,15 @@ class SemaforosEnv(gym.Env):
             if not binary.is_file():
                 raise RuntimeError("sumo-gui não encontrado")
         route_files = str(routes) + ("," + str(pedestrian_routes) if pedestrian_routes else "")
-        command = [str(binary), "-n", str(self.config["network"]), "-r", route_files,
+        command = [str(binary), "-n", str(self.sumo_network_path), "-r", route_files,
                    "--step-length", str(self.step_length), "--seed", str(self.seed_value),
                    "--tripinfo-output", str(folder / "tripinfo.xml"),
                    "--tripinfo-output.write-unfinished", "true", "--no-step-log", "true"]
         self.flow_counts = FlowCounts(self.config, self.network, folder)
-        self.detailed_metrics = DetailedMetrics(self.config, folder, ET.parse(self.config['network']).getroot())
-        additional = [str(path) for path in (self.flow_counts.file, self.detailed_metrics.file) if path]
+        root = ET.parse(self.config['network']).getroot()
+        self.detailed_metrics = DetailedMetrics(self.config, folder, root)
+        self.corridor = GreenCorridor(self.targets, root, folder)
+        additional = [str(path) for path in (self.flow_counts.file, self.detailed_metrics.file, self.corridor.file) if path]
         if additional:
             command.extend(["--additional-files", ','.join(additional)])
         if self.gui:
@@ -208,7 +216,6 @@ class SemaforosEnv(gym.Env):
             self.phase_since = {target["tls_id"]: traci.simulation.getTime() for target in self.targets}
             self.shortened = {target["tls_id"]: False for target in self.targets}
             self.intersection_metrics = IntersectionMetrics(self.targets, self.lanes, self.step_length)
-            root = ET.parse(self.config['network']).getroot()
             names = {t['tls_id']: t['name'] for t in self.targets}
             crossings = {e.get('id') for e in root.findall('edge') if e.get('function') == 'crossing'}
             crossing_owners = {}
@@ -305,13 +312,13 @@ class SemaforosEnv(gym.Env):
             events = self.adaptive.tick(traci.simulation.getTime())
             if self.config.get('metrics', {}).get('collect_actions', True):
                 self.action_log.extend(events)
-        if self.action_mode == "phase_durations":
+        if self.action_mode == "phase_durations" and not self.reference_mode:
             self.desired_durations = {(item["tls_id"], item["phase_index"]):
                                       (int(choice), item["durations_seconds"][int(choice)])
                                       for item, choice in zip(self.action_spec, action)}
             self._apply_phase_durations()
         now = traci.simulation.getTime()
-        for target, choice in zip(self.targets, action if self.action_mode == "green_extension" else []):
+        for target, choice in zip(self.targets, action if self.action_mode == "green_extension" and not self.reference_mode else []):
             tls_id = target["tls_id"]
             index = traci.trafficlight.getPhase(tls_id)
             if index not in target["phase_indices"] or self.shortened[tls_id]:
@@ -336,23 +343,26 @@ class SemaforosEnv(gym.Env):
                                         "remaining_seconds_before_action": remaining,
                                         "applied_phase_duration_seconds": applied_duration})
         wait = queue = active = 0.0
+        green_pairs = 0
         metric_options = self.config.get("metrics", {})
         end = min(float(self.config["duration_seconds"]), now + self.interval)
         while traci.simulation.getTime() < end:
             previous_time = traci.simulation.getTime()
             traci.simulationStep()
             current = traci.simulation.getTime()
+            measured = self.measurement.contains_step(previous_time, current)
+            vehicle_ids = traci.vehicle.getIDList()
+            speeds = {vehicle: traci.vehicle.getSpeed(vehicle) for vehicle in vehicle_ids}
+            if measured:
+                green_pairs += self.corridor.sample(previous_time, current, speeds)
             if self.adaptive is not None and not self.warming_up and not self.reference_mode:
                 events = self.adaptive.tick(current)
                 if self.config.get('metrics', {}).get('collect_actions', True):
                     self.action_log.extend(events)
-            measured = self.measurement.contains_step(previous_time, current)
             departing = traci.simulation.getDepartedNumber()
             arriving = traci.simulation.getArrivedNumber()
             self.total_departed += departing
             self.total_arrived += arriving
-            vehicle_ids = traci.vehicle.getIDList()
-            speeds = {vehicle: traci.vehicle.getSpeed(vehicle) for vehicle in vehicle_ids}
             current_wait = {vehicle: traci.vehicle.getWaitingTime(vehicle) for vehicle in vehicle_ids}
             self.pedestrian_metrics.sample(measure=measured)
             if previous_time <= self.measurement.start < current:
@@ -422,18 +432,19 @@ class SemaforosEnv(gym.Env):
                     self.phase_since[tls_id] = current
                     self.shortened[tls_id] = False
                     self.duration_applied.discard(tls_id)
-            if self.action_mode == "phase_durations":
+            if self.action_mode == "phase_durations" and not self.reference_mode:
                 self._apply_phase_durations()
         self.wait_seconds += wait
         self.queue_seconds += queue
         self.vehicle_seconds += active
         weights = self.config.get("objectives", {"waiting": 1, "queues": 1, "travel": 1})
-        total = sum(weights.values())
+        corridor_weight = weights.get('corridor', 0) if self.corridor.file else 0
+        total = weights['waiting'] + weights['queues'] + weights['travel'] + corridor_weight
         if total <= 0:
             raise ValueError("Ao menos um peso de objetivo deve ser positivo")
         # Escalas explícitas do piloto; a calibração definitiva usará a referência.
-        reward = -(weights["waiting"] * wait / 60 + weights["queues"] * queue / 60
-                   + weights["travel"] * active / 600) / total
+        reward = (corridor_weight * green_pairs / 10 - weights["waiting"] * wait / 60
+                  - weights["queues"] * queue / 60 - weights["travel"] * active / 600) / total
         done = traci.simulation.getTime() >= self.config["duration_seconds"]
         info = {"simulated_seconds": traci.simulation.getTime(), "demand_sha256": self.demand_sha256, "departed": self.departed,
                 **self.measurement.metadata(traci.simulation.getTime()),
@@ -441,7 +452,7 @@ class SemaforosEnv(gym.Env):
                 "queue_vehicle_seconds": self.queue_seconds,
                 "global_halted_vehicle_seconds": self.global_halted_seconds,
                 "global_peak_halted_vehicles": self.global_peak_halted,
-                "active_vehicle_seconds": self.vehicle_seconds}
+                "active_vehicle_seconds": self.vehicle_seconds, **self.corridor.summary()}
         if done:
             info = self.snapshot(complete=True)
             reward -= (info['unfinished'] + info['pending_departure']) * self.config['training']['unfinished_penalty_seconds'] / 600
@@ -469,7 +480,8 @@ class SemaforosEnv(gym.Env):
                 'departures_per_hour': self.departed * 3600 / measured_seconds if measured_seconds else None,
                 'mean_active_vehicles': self.vehicle_seconds / measured_seconds if measured_seconds else None,
                 'mean_global_queue_vehicles': self.global_halted_seconds / measured_seconds if measured_seconds else None,
-                **self.detailed_metrics.global_summary(), 'lanes': lane_rows, 'movements': movement_rows,
+                **self.detailed_metrics.global_summary(), **self.corridor.summary(),
+                'lanes': lane_rows, 'movements': movement_rows,
                 'vehicle_classes': self.detailed_metrics.class_rows(),
                 'wait_vehicle_seconds': self.wait_seconds, 'queue_vehicle_seconds': self.queue_seconds,
                 'global_halted_vehicle_seconds': self.global_halted_seconds,

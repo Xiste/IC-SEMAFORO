@@ -68,6 +68,7 @@ class LiveMetrics:
                'simulated_seconds': info['simulated_seconds'], 'reward_step': reward,
                'queue_vehicles_now': sum(intersections.halted.values()),
                **{key: info[key] for key in ('departed', 'arrived', 'wait_vehicle_seconds', 'global_halted_vehicle_seconds')},
+               **{key: info.get(key) for key in ('corridor_pairs', 'corridor_green_pairs', 'corridor_green_percent')},
                **pedestrians, 'real_seconds': round(time.perf_counter() - self.started, 3)}
         path = self.output / 'live_history.csv'
         exists = path.exists()

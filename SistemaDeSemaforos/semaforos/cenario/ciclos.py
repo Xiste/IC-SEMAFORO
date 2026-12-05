@@ -43,7 +43,7 @@ def adjusted_programs(config, programs, edits):
             updated[tls] = list(programs[tls])
             changed.add(tls)
         updated[tls][index] = {**phase, 'duration': float(value)}
-    cap = config.get('control', config['ppo']).get('maximum_cycle_seconds')
+    cap = config.get('control', config.get('ppo', {})).get('maximum_cycle_seconds')
     if cap is not None and any(sum(p['duration'] for p in updated[tls]) > cap for tls in changed):
         raise ValueError(f'A soma dos tempos do ciclo não pode passar de {cap:g} s neste cenário.')
     return updated

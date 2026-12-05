@@ -625,6 +625,8 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
     geometry = configuration_geometry(network, Path(network).stat().st_mtime_ns,
         tuple((t['tls_id'], t['name']) for t in base['targets']), details, ped_defaults if enabled else [],
         edge_ids, tuple(sorted(primary_ids)))
+    departure_points = {
+        row['edge_id']: row['departure'] for row in (geometry or {}).get('roads', []) if row['departure'] is not None}
     crossings = list(dict.fromkeys(t['name'] for t in base['targets']))
     selected_key = namespace + '_selected'
     if geometry:
@@ -722,11 +724,13 @@ def render_configuration_map(base, initial, details, incoming_ids, ped_defaults,
 
     # Os editores alteram o rascunho da sessão. A coleta para a execução inclui toda a rede.
     road_table, pedestrian_table = road_editor(), pedestrian_flows()
-    if geometry:
-        road_table.attrs['departure_points'] = {
-            row['edge_id']: row['departure'] for row in geometry['roads'] if row['departure'] is not None}
+    road_table.attrs['departure_points'] = departure_points
     if len(visible_ids) < len(edge_ids):
         hidden_flow = ~road_table['from_edge'].isin(visible_ids) & road_table['vehicles_per_hour'].gt(0)
         if hidden_flow.any():
             st.caption('Há volumes ativos em outros trechos. Abra Filtros para revisar esses valores.')
+        hidden_speeds = ~road_table['from_edge'].isin(visible_ids) & road_table[
+            ['speed_limit_kmh', 'departure_speed_kmh']].notna().any(axis=1)
+        if hidden_speeds.any():
+            st.caption('Há velocidades configuradas em outros trechos. Abra Filtros para revisar esses valores.')
     return road_table, pedestrian_table, enabled

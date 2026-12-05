@@ -9,79 +9,28 @@ from streamlit.testing.v1 import AppTest
 
 from semaforos.arquivos import write_json
 from semaforos.caminhos import PROJECT_ROOT
-from semaforos.cenario.configuracao import read_config
 from semaforos.experimentos.tarefas import job_paths
 from semaforos.apresentacao.resultados import comparison_table
 from test_interface_configuration_contract import pick_map
 
 
 class FriendlyInterfaceTest(unittest.TestCase):
-    def test_comparison_can_submit_two_saved_models(self):
-        with tempfile.TemporaryDirectory(dir=PROJECT_ROOT / 'resultados', prefix='ui_pair_') as temporary:
+    def test_results_hide_legacy_rl_and_keep_optimization_history(self):
+        with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)
-            models = [folder / name / 'ppo_model.zip' for name in ('a', 'b')]
-            config = read_config(PROJECT_ROOT / 'config/cenario_rede_corrigida.json')
-            for model, seed in zip(models, (11, 22)):
-                model.parent.mkdir()
-                model.touch()
-                write_json(model.parent / 'manifest.json', {'algorithm': 'PPO', 'config': config, 'training_seed': seed})
-            write_json(folder / 'job.json', {'command': 'rl-eval', 'status': 'completed',
-                                             'reference_model': str(models[1])})
-            with patch('semaforos.experimentos.tarefas.start_job', return_value=job_paths(folder)) as launch:
+            current, legacy = job_paths(folder / 'search'), job_paths(folder / 'old_rl')
+            for job, command in ((current, 'optimize'), (legacy, 'rl-eval')):
+                job['folder'].mkdir()
+                write_json(job['folder'] / 'job.json', {'command': command, 'status': 'completed'})
+            with patch('semaforos.experimentos.tarefas.saved_jobs', return_value=[legacy, current]):
                 app = AppTest.from_file(str(PROJECT_ROOT / 'interface.py'), default_timeout=90)
                 app.session_state['ui_default_tab'] = '3 · Resultados'
-                app.session_state['results_section'] = 'Modelo × modelo'
-                app.run()
-                self.assertTrue(any(w.label == 'Comparação salva' for w in app.selectbox))
-                self.assertFalse(any(w.label == 'Modelo A' for w in app.selectbox))
-                next(w for w in app.button if w.label == 'Nova comparação').click().run()
-                self.assertFalse(any(w.label == 'Comparação salva' for w in app.selectbox))
-                next(w for w in app.button if w.label == 'Voltar aos resultados').click().run()
-                self.assertTrue(any(w.label == 'Comparação salva' for w in app.selectbox))
-                launch.assert_not_called()
-                next(w for w in app.button if w.label == 'Nova comparação').click().run()
-                self.assertFalse(any(w.label == 'Modelo B (referência)' for w in app.selectbox))
-                next(w for w in app.selectbox if w.label == 'Modelo A').select(str(models[0])).run()
-                next(w for w in app.selectbox if w.label == 'Modelo B (referência)').select(str(models[1])).run()
-                next(w for w in app.toggle if w.label == 'Personalizar a avaliação').set_value(True).run()
-                next(w for w in app.text_input if w.label == 'Sementes de avaliação para os dois modelos').set_value('101, 102')
-                next(w for w in app.button if w.label == 'Iniciar novo teste').run()
-                next(w for w in app.button if w.label == 'Iniciar novo teste').click().run()
-                self.assertFalse(app.exception, str(app.exception))
-                self.assertEqual(launch.call_args.args[0]['evaluation']['seeds'], [101, 102])
-                self.assertEqual(launch.call_args.args[3], models[0])
-                self.assertEqual(Path(launch.call_args.kwargs['reference_model']), models[1])
-                self.assertEqual(app.session_state['results_section'], 'Modelo × modelo')
-                self.assertFalse(any(w.label == 'Modelo A' for w in app.selectbox))
-
-    def test_model_comparison_explains_when_only_one_model_is_saved(self):
-        original_glob = Path.glob
-        results = PROJECT_ROOT / 'resultados'
-        with tempfile.TemporaryDirectory(dir=results, prefix='ui_single_model_') as temporary:
-            model = Path(temporary) / 'ppo_model.zip'
-            model.touch()
-
-            def glob(path, pattern, *args, **kwargs):
-                if path == results and pattern == '**/*_model.zip':
-                    return iter([model])
-                return original_glob(path, pattern, *args, **kwargs)
-
-            with patch.object(Path, 'glob', glob):
-                app = AppTest.from_file(str(PROJECT_ROOT / 'interface.py'), default_timeout=90)
-                app.session_state['ui_default_tab'] = '3 · Resultados'
-                app.session_state['results_section'] = 'Modelo × modelo'
                 app.run()
                 self.assertFalse(app.exception, str(app.exception))
-                area = next(w for w in app.radio if w.label == 'Área dos resultados')
-                self.assertEqual(area.options, ['Treinos e simulações', 'Modelo × tempos iniciais', 'Modelo × modelo'])
-                next(w for w in app.button if w.label == 'Nova comparação').click().run()
-                self.assertTrue(any('Você tem 1 modelo salvo' in item.value for item in app.info))
+                history = next(w for w in app.selectbox if w.label == 'Execução')
+                self.assertEqual(len(history.options), 1)
+                self.assertIn('Otimização rápida', history.options[0])
                 self.assertFalse(any(w.label.startswith('Modelo ') for w in app.selectbox))
-                next(w for w in app.button if w.label == 'Abrir área de comparação com o programa original').click().run()
-                self.assertFalse(app.exception, str(app.exception))
-                self.assertEqual(app.session_state['results_section'], 'Comparações')
-                next(w for w in app.button if w.label == 'Nova comparação').click().run()
-                self.assertTrue(any(w.label == 'Modelo treinado' for w in app.selectbox))
 
     def test_comparison_excludes_partial_runs_and_keeps_missing_values(self):
         runs = pd.DataFrame([
@@ -97,17 +46,11 @@ class FriendlyInterfaceTest(unittest.TestCase):
         self.assertTrue(pd.isna(table.iloc[1]['Controle avaliado']))
         self.assertEqual(table.iloc[4]['Controle avaliado'], 1)
 
-    def test_minutes_priority_and_comparison_use_correct_configs(self):
+    def test_optimization_uses_current_duration_priorities_and_candidate_count(self):
         with tempfile.TemporaryDirectory(dir=PROJECT_ROOT / 'resultados', prefix='ui_friendly_') as temporary:
             folder = Path(temporary)
             paths = job_paths(folder)
             paths['output'].mkdir()
-            model = paths['output'] / 'ppo_model.zip'
-            model.write_bytes(b'mocked-model')
-            saved_config = read_config(PROJECT_ROOT / 'config/cenario_rede_corrigida.json')
-            write_json(folder / 'cenario.json', saved_config)
-            write_json(folder / 'job.json', {'status': 'completed', 'command': 'rl-train', 'exit_code': 0})
-            write_json(paths['output'] / 'summary.json', {'model': str(model), 'episodes_completed': 2, 'timesteps': 2048})
             with patch('semaforos.experimentos.tarefas.start_job', return_value=paths) as launch:
                 app = AppTest.from_file(str(PROJECT_ROOT / 'interface.py'), default_timeout=90)
                 app.session_state['job'] = paths
@@ -125,35 +68,17 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 duration = next(w for w in app.number_input if w.label == 'Duração da simulação (segundos)')
                 self.assertEqual(duration.value, 600)
                 duration.set_value(901).run()
-                self.assertFalse(any(w.label == 'Objetivo do treinamento' for w in app.selectbox))
-                self.assertFalse(app.exception, str(app.exception))
-                next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('3 · Resultados').run()
-                self.assertFalse(any(w.label == 'Modelo treinado' for w in app.selectbox))
-                next(w for w in app.radio if w.label == 'Área dos resultados').set_value('Comparações').run()
-                next(w for w in app.button if w.label == 'Nova comparação').click().run()
-                next(w for w in app.selectbox if w.label == 'Modelo treinado').select(str(model)).run()
-                next(w for w in app.button if w.label == 'Iniciar novo teste').click().run()
-                config, command = launch.call_args.args[:2]
-                self.assertEqual(command, 'rl-eval')
-                self.assertEqual(config['duration_seconds'], 600)
-                self.assertEqual(config['objectives'], saved_config['objectives'])
-                self.assertEqual(launch.call_args.args[3], model)
-                launch.reset_mock()
-                next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('2 · Treinamento').run()
-                algorithm = next(w for w in app.selectbox if w.label == 'Algoritmo de treinamento')
-                self.assertEqual(algorithm.value, 'PPO')
-                self.assertEqual(algorithm.options, ['PPO', 'A2C'])
-                algorithm.select('A2C').run()
-                next(w for w in app.number_input if w.label == 'Passos por coleta').set_value(8).run()
-                next(w for w in app.button if w.label == 'Iniciar treinamento').click().run()
+                next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('2 · Otimização').run()
+                self.assertFalse(any(w.label == 'Algoritmo de treinamento' for w in app.selectbox))
+                next(w for w in app.number_input if w.label == 'Quantidade de planos candidatos').set_value(2).run()
+                next(w for w in app.button if w.label == 'Iniciar otimização').click().run()
                 self.assertFalse(app.exception, str(app.exception))
                 config, command = launch.call_args.args[:2]
-                self.assertEqual(command, 'rl-train')
-                self.assertEqual(config['algorithm'], 'A2C')
-                self.assertEqual(config['a2c'], {'n_steps': 8, 'total_timesteps': 2048})
-                self.assertFalse(any(w.label == 'Tamanho do minibatch' for w in app.number_input))
+                self.assertEqual(command, 'optimize')
+                self.assertEqual(config['optimization'], {'candidates': 2})
+                self.assertNotIn('algorithm', config)
                 self.assertEqual(config['duration_seconds'], 901)
-                self.assertEqual(config['objectives'], {'waiting': 1.0, 'queues': 1.0, 'travel': 1.0})
+                self.assertEqual(config['objectives'], {'waiting': 1.0, 'queues': 1.0, 'travel': 1.0, 'corridor': 1.0})
                 self.assertTrue(config['metrics']['collect_extended'])
                 self.assertTrue(config['metrics']['collect_vehicle_dynamics'])
                 self.assertTrue(config['metrics']['collect_lane_details'])
@@ -168,11 +93,11 @@ class FriendlyInterfaceTest(unittest.TestCase):
                 self.assertTrue(any(w.label == 'Verde mínimo (s)' for w in app.number_input))
                 self.assertFalse(any(w.label == 'Movimento no ciclo' for w in app.selectbox))
                 self.assertFalse(any(w.label == 'Ver um ciclo completo no SUMO' for w in app.button))
-                self.assertEqual(config['control']['action_mode'], 'adaptive_signals')
+                self.assertEqual(config['control']['action_mode'], 'phase_durations')
                 launch.reset_mock()
                 next(w for w in app.button if w.label == 'Fechar ajustes').click().run()
-                next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('2 · Treinamento').run()
-                next(w for w in app.button if w.label == 'Iniciar treinamento').click().run()
+                next(w for w in app.radio if w.label == 'Etapas do estudo').set_value('2 · Otimização').run()
+                next(w for w in app.button if w.label == 'Iniciar otimização').click().run()
                 self.assertFalse(app.exception, str(app.exception))
                 detailed = launch.call_args.args[0]
                 self.assertTrue(detailed['metrics']['collect_extended'])

@@ -10,6 +10,59 @@ import xml.etree.ElementTree as ET
 from semaforos.cenario.configuracao import sumo_executable
 
 
+ROAD_SPEED_LIMIT = 'speed_limit_kmh'
+DEPARTURE_SPEED = 'departure_speed_kmh'
+MOTOR_VEHICLE_CLASSES = ('passenger', 'bus', 'truck', 'delivery', 'motorcycle')
+
+
+def road_speed_kmh(entry, field):
+    value = entry.get(field)
+    if value is None:
+        return None
+    label = 'Limite da via' if field == ROAD_SPEED_LIMIT else 'Velocidade inicial'
+    try:
+        speed = float(value)
+    except (TypeError, ValueError) as error:
+        raise ValueError(f'{label} em {entry["from_edge"]}: informe uma velocidade em km/h.') from error
+    if not math.isfinite(speed) or speed < 0 or (field == ROAD_SPEED_LIMIT and not speed):
+        minimum = 'positiva' if field == ROAD_SPEED_LIMIT else 'maior ou igual a zero'
+        raise ValueError(f'{label} em {entry["from_edge"]}: use uma velocidade finita e {minimum} em km/h.')
+    return speed
+
+
+def motor_lanes(edge):
+    return [lane for lane in edge.getLanes() if any(lane.allows(vclass) for vclass in MOTOR_VEHICLE_CLASSES)]
+
+
+def lane_speed_overrides(entries, edges):
+    limits = {}
+    for entry in entries:
+        speed = road_speed_kmh(entry, ROAD_SPEED_LIMIT)
+        if speed is None:
+            continue
+        edge_id = entry['from_edge']
+        lanes = motor_lanes(edges[edge_id]) if edge_id in edges else []
+        if not lanes:
+            raise ValueError(f'Limite da via: trecho {edge_id} ausente ou sem faixas para veículos motorizados.')
+        limits.update({lane.getID(): speed / 3.6 for lane in lanes})
+    return limits
+
+
+def network_with_speed_limits(source, network, demand, destination):
+    if demand['mode'] != 'edge_volumes':
+        return source
+    edges = {edge.getID(): edge for edge in network.getEdges(withInternal=False)}
+    limits = lane_speed_overrides(demand.get('edge_volumes', []), edges)
+    if not limits:
+        return source
+    tree = ET.parse(source)
+    for lane in tree.getroot().iterfind('edge/lane'):
+        if lane.get('id') in limits:
+            lane.set('speed', str(limits[lane.get('id')]))
+    tree.write(destination, encoding='utf-8', xml_declaration=True)
+    return destination
+
+
 def planned_vehicle_count(vehicles_per_hour, duration_seconds):
     """Arredonda a demanda de um trecho como no gerador de viagens."""
     return math.floor(vehicles_per_hour * duration_seconds / 3600 + 0.5)
@@ -72,6 +125,7 @@ def create_edge_volume_demand(config, network, output, seed, *, allow_empty=Fals
     if not entries:
         raise ValueError("Informe ao menos uma via em demand.edge_volumes")
     edges = {edge.getID(): edge for edge in network.getEdges(withInternal=False)}
+    limits = lane_speed_overrides(entries, edges)
     exits = [edge for edge in edges.values() if not edge.getOutgoing() and edge.allows("passenger")]
     if not exits:
         raise ValueError("A rede não contém vias de saída para gerar destinos automáticos")
@@ -125,13 +179,24 @@ def create_edge_volume_demand(config, network, output, seed, *, allow_empty=Fals
             destination_weights = [1.0] * len(exits)
             destination_source = "synthetic_uniform_reachable_exits"
         departure = entry.get('departure')
+        departure_speed = road_speed_kmh(entry, DEPARTURE_SPEED)
         available, starts = {}, {}
         if count:
             for vehicle_type in vehicle_types:
                 vehicle_class = vehicle_type["vClass"]
                 if not edges[origin].allows(vehicle_class):
                     raise ValueError(f"Via {index}: origem não aceita {vehicle_class}")
-                starts[vehicle_type['id']] = departure_attributes(departure, origin, edges, vehicle_class)
+                start = departure_attributes(departure, origin, edges, vehicle_class)
+                if departure_speed is not None:
+                    lane = next(lane for lane in edges[start['from']].getLanes() if lane.allows(vehicle_class))
+                    limit = limits.get(lane.getID(), lane.getSpeed())
+                    maximum_kmh = limit * 3.6
+                    # Aceita o valor arredondado que a tabela mostra como limite da rede.
+                    if departure_speed > max(maximum_kmh, round(maximum_kmh, 1)) + 1e-9:
+                        raise ValueError(f'Velocidade inicial em {origin} acima do limite da faixa de partida '
+                                         f'em {start["from"]} ({limit * 3.6:g} km/h).')
+                    start['departSpeed'] = str(min(departure_speed / 3.6, limit))
+                starts[vehicle_type['id']] = start
                 valid = [(edge_id, weight) for edge_id, weight in zip(candidate_ids, destination_weights)
                          if edge_id != origin and edges[edge_id].allows(vehicle_class)
                          and network.getShortestPath(edges[origin], edges[edge_id],
@@ -164,6 +229,9 @@ def create_edge_volume_demand(config, network, output, seed, *, allow_empty=Fals
                          "destination_source": destination_source})
         if departure:
             manifest[-1]['departure'] = departure
+        for field in (ROAD_SPEED_LIMIT, DEPARTURE_SPEED):
+            if entry.get(field) is not None:
+                manifest[-1][field] = float(entry[field])
     if not trips and not allow_empty:
         raise ValueError("Os volumes e a duração selecionados geram zero veículos")
     root = ET.Element("routes")

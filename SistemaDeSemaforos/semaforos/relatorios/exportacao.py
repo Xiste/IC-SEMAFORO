@@ -37,7 +37,7 @@ def write_evaluation_report(output, rows, signal_rows, metadata):
     import matplotlib.pyplot as plt
 
     metrics = [name for name in ("arrived", "unfinished", "wait_vehicle_seconds",
-                                 "queue_vehicle_seconds", "mean_travel_time_seconds")
+                                 "queue_vehicle_seconds", "mean_travel_time_seconds", "corridor_green_percent")
                if name in complete and complete[name].notna().any()]
     if metrics:
         figure, axes = plt.subplots(1, len(metrics), figsize=(4 * len(metrics), 4))

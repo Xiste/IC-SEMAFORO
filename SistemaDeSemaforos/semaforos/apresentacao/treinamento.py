@@ -132,5 +132,5 @@ def phase_limits_editor(rows, key):
     for row in edited.to_dict('records'):
         saved[row['key']] = {field: row[field] for field in ('minimum_seconds', 'maximum_seconds')}
     st.session_state[saved_key] = saved
-    st.caption('Edite apenas os dois limites. Se forem iguais, o tempo fica fixo. As alterações são mantidas ao consultar outra etapa e entram no próximo treinamento.')
+    st.caption('Edite os limites de verde. Se forem iguais, o tempo da fase fica fixo.')
     return pd.DataFrame([{**row, **saved.get(row['key'], {})} for row in rows], columns=columns)

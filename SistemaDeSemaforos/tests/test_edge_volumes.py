@@ -6,8 +6,11 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import traci
+
 from semaforos.cenario.configuracao import read_config
 from semaforos.cenario.demanda import create_demand
+from semaforos.simulacao.ambiente import SemaforosEnv
 from semaforos.simulacao.execucao import load_scenario
 
 
@@ -48,6 +51,44 @@ class EdgeVolumeTest(unittest.TestCase):
         ]}
         with tempfile.TemporaryDirectory() as folder:
             with self.assertRaisesRegex(ValueError, "repetida"):
+                create_demand(config, self.network, Path(folder), 11)
+
+    def test_speed_settings_reach_sumo_including_limit_on_a_pass_through_road(self):
+        config = dict(self.config)
+        origin, pass_through = '1156272393#6', '1156717168'
+        config['demand'] = {'mode': 'edge_volumes', 'edge_volumes': [
+            {'from_edge': origin, 'vehicles_per_hour': 360, 'departure_speed_kmh': 18},
+            {'from_edge': pass_through, 'vehicles_per_hour': 0, 'speed_limit_kmh': 36},
+        ]}
+        origin_lane = next(lane for lane in self.network.getEdge(origin).getLanes() if lane.allows('passenger'))
+        pass_through_lane = next(lane for lane in self.network.getEdge(pass_through).getLanes() if lane.allows('passenger'))
+        with tempfile.TemporaryDirectory() as folder:
+            env = SemaforosEnv(config, Path(folder))
+            try:
+                env.reset(seed=11)
+                trips = ET.parse(env.current_output / 'routes.rou.xml').getroot().findall('trip')
+                self.assertTrue(trips)
+                self.assertTrue(all(trip.get('from') == origin and float(trip.get('departSpeed')) == 5 for trip in trips))
+                self.assertAlmostEqual(traci.lane.getMaxSpeed(pass_through_lane.getID()), 10)
+                self.assertAlmostEqual(traci.lane.getMaxSpeed(origin_lane.getID()), origin_lane.getSpeed())
+                for _ in range(20):
+                    traci.simulationStep()
+                    if departed := traci.simulation.getDepartedIDList():
+                        self.assertAlmostEqual(traci.vehicle.getSpeed(departed[0]), 5)
+                        break
+                else:
+                    self.fail('Nenhum veículo entrou no SUMO com a velocidade inicial configurada.')
+            finally:
+                env.close()
+
+    def test_departure_speed_uses_limit_at_actual_insertion_edge(self):
+        config = dict(self.config)
+        config['demand'] = {'mode': 'edge_volumes', 'edge_volumes': [
+            {'from_edge': '1156272393#6', 'vehicles_per_hour': 360,
+             'speed_limit_kmh': 30, 'departure_speed_kmh': 40},
+        ]}
+        with tempfile.TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ValueError, 'acima do limite da faixa de partida'):
                 create_demand(config, self.network, Path(folder), 11)
 
     def test_profile_destination_shares_and_vehicle_type(self):

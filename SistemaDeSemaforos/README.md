@@ -1,6 +1,6 @@
 ﻿# Simulação e otimização semafórica — Rondon Norte
 
-A interface configura novos treinamentos com controle adaptativo por entradas e sensores virtuais do SUMO. Veja [controle adaptativo e compatibilidade](docs/controle_adaptativo.md). Câmeras e detectores físicos ainda não estão conectados; modelos anteriores exigem seus cenários originais.
+A interface compara os tempos iniciais com planos semafóricos fixos gerados por uma busca local no SUMO. A pontuação combina espera, filas, tempo em trânsito e progressão no verde.
 
 Pipeline de pesquisa com SUMO/TraCI, Gymnasium, PPO e Streamlit. A estrutura separa cenário, simulação, algoritmos, experimentos e apresentação. Consulte a [arquitetura e extensão dos algoritmos](docs/arquitetura.md).
 
@@ -16,7 +16,7 @@ Na pasta SistemaDeSemaforos, em PowerShell:
 .\.venv\Scripts\python.exe pipeline.py rl-eval --model resultados/PASTA_DO_TREINO/ppo_model.zip
 ```
 
-Interface: http://localhost:8501. Em **Cenário e tráfego**, selecione as entradas no mapa e preencha os volumes por sentido. Os comandos ppo-train e ppo-eval continuam disponíveis. train executa a busca com modelo substituto, separada do aprendizado por reforço. run executa a referência da rede ou um candidato de tempos fixos.
+Interface: http://localhost:8501. Em **Cenário e tráfego**, preencha os volumes por sentido. Em **Otimização**, defina a quantidade de candidatos e clique em **Iniciar otimização**. A seção **Resultados** mostra os indicadores dos planos e permite baixar a rede SUMO com o plano selecionado. Os comandos de pesquisa anteriores seguem disponíveis pela linha de comando.
 
 Para instalação nova no Windows x64 com Python 3.13: instale SUMO, exponha sumo no PATH ou defina SUMO_HOME e execute `powershell -ExecutionPolicy Bypass -File .\iniciar_interface.ps1`. O script cria um ambiente sem pacotes do Anaconda e instala `requirements-lock.txt`. Os resultados são gravados em diretórios novos. Em **Cenário e tráfego**, **Simular com os tempos iniciais** executa o episódio completo e salva as métricas de referência, como o comando `pipeline.py run-reference`.
 

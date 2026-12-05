@@ -7,13 +7,43 @@ from unittest.mock import patch
 import pandas as pd
 from openpyxl import load_workbook
 from streamlit.testing.v1 import AppTest
-from semaforos.apresentacao.resultados import _results_excel_snapshot, signal_color_table, signal_green_comparison
+from semaforos.apresentacao.resultados import (
+    _results_excel_snapshot, optimization_signal_times, signal_color_table, signal_green_comparison,
+)
 from semaforos.arquivos import write_json
 from semaforos.caminhos import PROJECT_ROOT
 from semaforos.cenario.rede import network_programs
 
 
 class SpatialResultsTest(unittest.TestCase):
+    def test_optimization_signal_export_keeps_plans_separate_and_missing_samples_blank(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            network = output / 'original.net.xml'
+            network.touch()
+            episode = output / 'plano_01' / 'episodes' / 'episode_00001'
+            episode.mkdir(parents=True)
+            (episode.parent.parent / 'rede.net.xml').write_text(
+                '<net><tlLogic id="tls"><phase state="G" duration="22"/>'
+                '<phase state="y" duration="3"/><phase state="r" duration="15"/></tlLogic></net>',
+                encoding='utf-8')
+            write_json(episode / 'episode_metrics.json', {'signals': {'tls': {
+                'link_0_green_mean_seconds': 22, 'link_0_yellow_mean_seconds': 3,
+            }}})
+            summary = {'config': {'network': str(network), 'targets': [{'tls_id': 'tls', 'name': 'Cruzamento A'}]},
+                       'trials': [{'trial': 0}, {'trial': 1}]}
+            program = {'tls': [{'state': state, 'duration': duration}
+                               for state, duration in [('G', 20), ('y', 3), ('r', 17)]]}
+            movements = {'tls': [{'_link_index': 0, 'Via': 'Rua A', 'Sentido': 'norte', 'Movimento': 'Em frente'}]}
+            with patch('semaforos.apresentacao.resultados._signal_report_geometry',
+                       return_value=({}, {}, program, movements)):
+                table = optimization_signal_times(output, summary).set_index('Plano')
+            self.assertEqual(table['Verde (s) · programado'].to_dict(), {0: 20, 1: 22})
+            self.assertEqual(table['Amarelo (s) · programado'].to_dict(), {0: 3, 1: 3})
+            self.assertEqual(table['Vermelho (s) · programado'].to_dict(), {0: 17, 1: 15})
+            self.assertEqual(table.loc[1, 'Verde (s) · média observada'], 22)
+            self.assertTrue(table['Vermelho (s) · média observada'].isna().all())
+
     def test_color_table_accepts_cached_movements_without_static_cycle_flag(self):
         network = PROJECT_ROOT / 'dados/rede/uberlandia.rondon_norte_corrigida.net.xml'
         targets = [{'name': 'Cruzamento A', 'tls_id': 'signal'}]

@@ -63,7 +63,7 @@ def test_form_payload_persistence_errors_and_reload():
     config = json.loads(json.dumps(config, default=str))
     with tempfile.TemporaryDirectory(dir=PROJECT_ROOT / 'resultados', prefix='ui_contract_') as temporary:
         folder = Path(temporary)
-        write_json(folder / 'job.json', {'status': 'completed', 'command': 'rl-train', 'exit_code': 0})
+        write_json(folder / 'job.json', {'status': 'completed', 'command': 'optimize', 'exit_code': 0})
         write_json(folder / 'cenario.json', config)
         paths = job_paths(folder)
         with patch('semaforos.experimentos.tarefas.start_job', return_value=paths) as launch:
@@ -86,13 +86,13 @@ def test_form_payload_persistence_errors_and_reload():
             assert widget(app, 'number_input', 'Veículos por hora').value == 360.
             pick_map(app, 'configuration-roads', 'edge_id', entries[0])
             assert widget(app, 'number_input', 'Veículos por hora').value == 650.
-            widget(app, 'radio', 'Etapas do estudo').set_value('2 · Treinamento').run()
-            widget(app, 'number_input', 'Quantidade de decisões para treinar').set_value(4096).run()
-            widget(app, 'button', 'Iniciar treinamento').click().run()
+            widget(app, 'radio', 'Etapas do estudo').set_value('2 · Otimização').run()
+            widget(app, 'number_input', 'Quantidade de planos candidatos').set_value(5).run()
+            widget(app, 'button', 'Iniciar otimização').click().run()
             assert not app.exception, app.exception
             launch.assert_called_once()
             payload, command = launch.call_args.args[:2]
-            assert command == 'rl-train'
+            assert command == 'optimize'
             assert len({t['name'] for t in payload['targets']}) == 9
             assert len(payload['targets']) == 17
             rates = {r['from_edge']: r['vehicles_per_hour'] for r in payload['demand']['edge_volumes']}
@@ -108,9 +108,9 @@ def test_form_payload_persistence_errors_and_reload():
             assert payload['measurement'] == config['measurement']
             first = f"{config['targets'][0]['tls_id']}:0"
             assert payload['control']['phase_duration_bounds'][first] == {'minimum_seconds': 20., 'maximum_seconds': 60.}
-            assert payload['ppo']['total_timesteps'] == 4096
+            assert payload['optimization']['candidates'] == 5
             with patch('semaforos.experimentos.tarefas.subprocess.Popen') as process:
-                written = persist_job(payload, 'rl-train', folder / 'jobs')
+                written = persist_job(payload, 'optimize', folder / 'jobs')
                 process.assert_called_once()
                 assert read_json(written['folder'] / 'cenario.json') == payload
                 LOCAL_PROCESSES.pop(str(written['folder']), None)
@@ -120,7 +120,7 @@ def test_form_payload_persistence_errors_and_reload():
             widget(app, 'button', 'Carregar configurações desta execução').click().run()
             assert not app.exception, app.exception
             assert len(app.session_state['experimental_config']['targets']) == 17
-            assert widget(app, 'number_input', 'Quantidade de decisões para treinar').value == config['ppo']['total_timesteps']
+            assert widget(app, 'number_input', 'Quantidade de planos candidatos').value == 3
             widget(app, 'radio', 'Etapas do estudo').set_value('1 · Cenário e tráfego').run()
             pick_map(app, 'configuration-roads', 'edge_id', entries[0])
             assert widget(app, 'number_input', 'Veículos por hora').value == 360.

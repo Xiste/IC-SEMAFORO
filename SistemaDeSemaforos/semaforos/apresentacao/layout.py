@@ -5,7 +5,7 @@ import streamlit as st
 
 
 SETUP_TAB = '1 · Cenário e tráfego'
-TRAINING_TAB = '2 · Treinamento'
+TRAINING_TAB = '2 · Otimização'
 RESULTS_TAB = '3 · Resultados'
 
 
@@ -23,7 +23,8 @@ def workflow_navigation():
     if st.session_state.get('ui_workflow_selection') not in options:
         previous = st.session_state.get('ui_default_tab')
         if previous not in options:
-            previous = {'3 · Treinamento': TRAINING_TAB, '4 · Resultados': RESULTS_TAB}.get(previous, SETUP_TAB)
+            previous = {'2 · Treinamento': TRAINING_TAB, '3 · Treinamento': TRAINING_TAB,
+                        '4 · Resultados': RESULTS_TAB}.get(previous, SETUP_TAB)
         st.session_state.ui_workflow_selection = previous
     selected = st.radio('Etapas do estudo', options, horizontal=True,
                         key='ui_workflow_selection', label_visibility='collapsed')
@@ -54,7 +55,7 @@ def preparation_summary(rows, external_repaired=(), timings=None):
             'Movimentos liberados': st.column_config.TextColumn(width='large', help='Entradas e movimentos compatíveis que podem receber verde juntos.'),
             'Vermelho total (s)': st.column_config.NumberColumn('Tempo de vermelho (s)', help='Tempo em que o sinal permanece vermelho durante um ciclo, enquanto outros movimentos passam e durante os intervalos de segurança.'),
         })
-        st.caption('Tempos iniciais da simulação, antes do treinamento. O tempo de vermelho já inclui os intervalos de segurança. O algoritmo pode ajustar os tempos durante a execução.')
+        st.caption('Tempos iniciais da simulação. O tempo de vermelho inclui os intervalos de segurança.')
 
 
 def page_header():
@@ -71,7 +72,6 @@ def configuration_issue(error):
     rules = (
         (('prepare', 'rede válida', 'rede experimental'), 'scenario', SETUP_TAB, 'Preparar a rede'),
         (('duração da simulação', 'aquecimento', 'warmup', 'medição', 'measurement'), 'duration', SETUP_TAB, 'Ajustar a duração'),
-        (('decision_seconds',), 'ppo', TRAINING_TAB, 'Ajustar o intervalo entre decisões'),
         (('step_seconds', 'passo da simulação', 'passo sumo'), 'scenario', SETUP_TAB, 'Conferir o cenário'),
         (('pessoas', 'pedestre', 'travessia'), 'pedestrians', SETUP_TAB, 'Ajustar a demanda de pedestres'),
         (('limites ppo', 'limites de verde'), 'green_limits', TRAINING_TAB, 'Ajustar os limites de verde'),
@@ -83,7 +83,7 @@ def configuration_issue(error):
     for terms, group, destination, action in rules:
         if any(term in text for term in terms):
             return group, destination, action
-    return 'ppo', TRAINING_TAB, 'Abrir as configurações avançadas do treinamento'
+    return 'objectives', TRAINING_TAB, 'Abrir as configurações avançadas da otimização'
 
 
 def configuration_guidance(error):
@@ -108,18 +108,16 @@ def friendly_configuration_error(error):
     lowered = text.casefold()
     if any(t in lowered for t in ('pessoas/h', 'ao menos um pedestre', 'zero pedestres')):
         return 'Preencha pessoas por hora em pelo menos uma travessia do mapa ou desative a opção de incluir pedestres. Se necessário, aumente o volume ou a duração.'
+    if 'decision_seconds' in lowered:
+        return 'Confira se o intervalo interno da simulação é pelo menos igual ao passo do SUMO.'
     if 'step_seconds' in lowered and ('duraç' in lowered or 'múltipl' in lowered):
         return 'Os tempos dos semáforos precisam ser múltiplos do passo definido no cenário. Confira a configuração do estudo.'
-    if 'decision_seconds' in lowered:
-        return 'Nos ajustes avançados do treinamento, use um intervalo entre decisões igual ou maior que o passo definido no cenário.'
     if lowered.startswith('a duração da simulação precisa superar'):
         return text
     if any(t in lowered for t in ('measurement', 'warmup', 'medição', 'aquecimento', '0 ≤')):
         return 'Escolha uma duração compatível com o aquecimento e o passo definidos no cenário.'
     if any(t in lowered for t in ('limites ppo', 'mínimo', 'máximo de ciclo', 'phase_duration', 'maximum_cycle')):
-        return 'Confira os tempos iniciais e os limites de verde em Treinamento → Configurações avançadas.'
-    if any(t in lowered for t in ('n_steps', 'batch_size', 'minibatch', 'parâmetros ppo')):
-        return 'Nos ajustes avançados do treinamento, a coleta precisa ser múltipla do tamanho do lote, e o lote não pode ser maior que a coleta.'
+        return 'Confira os tempos iniciais e os limites de verde em Otimização → Configurações avançadas.'
     if 'semente' in lowered:
         return 'Use números inteiros diferentes para as sementes de treino e avaliação, separados por vírgulas no campo de avaliação.'
     if any(t in lowered for t in ('sumo não encontrado', 'sumo nao encontrado')):
@@ -167,6 +165,13 @@ def configuration_changes(config, baseline, *, restored_study=True):
     roads = sum(before.get(edge) != after.get(edge) for edge in before.keys() | after.keys())
     if roads:
         changes.append('Fluxo alterado em 1 via' if roads == 1 else f'Fluxo alterado em {roads} vias')
+    for field, label in (('speed_limit_kmh', 'Limite de velocidade'), ('departure_speed_kmh', 'Velocidade inicial')):
+        before_speeds, after_speeds = (
+            {row['from_edge']: row[field] for row in source['demand'].get('edge_volumes', [])
+             if row.get(field) is not None}
+            for source in (baseline, config))
+        if before_speeds != after_speeds:
+            changes.append(f'{label} com ajustes')
     before_duration, after_duration = baseline['duration_seconds'], config['duration_seconds']
     if before_duration != after_duration:
         changes.append(f'Duração de {before_duration:g} para {after_duration:g} s')
@@ -185,29 +190,15 @@ def configuration_changes(config, baseline, *, restored_study=True):
     if baseline.get('experimental', {}).get('network_sha256') != config.get('experimental', {}).get('network_sha256'):
         changes.append('Tempos do ciclo inicial alterados')
     if baseline.get('objectives') != config.get('objectives'):
-        changes.append('Prioridades do treinamento alteradas')
+        changes.append('Prioridades da otimização alteradas')
     if baseline.get('seeds') != config.get('seeds') or baseline.get('evaluation') != config.get('evaluation'):
         changes.append('Sementes do estudo alteradas')
-    from semaforos.algoritmos.registro import get_algorithm
-
-    before_algorithm = get_algorithm(baseline.get('algorithm', 'PPO'))
-    after_algorithm = get_algorithm(config.get('algorithm', 'PPO'))
-    before_params = baseline.get(before_algorithm.config_key, {})
-    after_params = config.get(after_algorithm.config_key, {})
-    if before_algorithm.name != after_algorithm.name:
-        changes.append(f'Algoritmo alterado de {before_algorithm.name} para {after_algorithm.name}')
-    old, new = before_params.get('total_timesteps', 2048), after_params.get('total_timesteps', 2048)
+    old = baseline.get('optimization', {}).get('candidates', 3)
+    new = config.get('optimization', {}).get('candidates', 3)
     if old != new:
-        changes.append(f'Decisões solicitadas de {old:,} para {new:,}'.replace(',', '.'))
-    before_control = baseline.get('control', baseline.get('ppo', {}))
-    after_control = config.get('control', config.get('ppo', {}))
-    if (before_control.get('decision_seconds') != after_control.get('decision_seconds')
-            or (before_algorithm.name == after_algorithm.name and any(
-                before_params.get(key) != after_params.get(key) for key in ('n_epochs', 'n_steps', 'batch_size')
-            ))):
-        changes.append('Parâmetros avançados de treinamento alterados')
+        changes.append(f'Planos candidatos de {old} para {new}')
     if visualization(baseline, restored_study) != visualization(config, True):
-        changes.append('Visualização durante o treino alterada')
+        changes.append('Visualização da simulação alterada')
     from semaforos.simulacao.detalhes import metric_settings
 
     try:

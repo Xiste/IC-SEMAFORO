@@ -83,7 +83,7 @@ def parameter_rows(config):
             usage = ("busca legada; não usado no PPO" if prefix in (
                 "training.iterations", "training.warmup_random", "training.candidate_pool")
                 else "planilha/auditoria; não substitui o programa SUMO" if prefix in ("plans", "plan_id")
-                else "cenário PPO / avaliação")
+                else "cenário SUMO")
             rows.append({"parâmetro": prefix,
                          "valor": json.dumps(value, ensure_ascii=False, default=str),
                          "origem": "cenário atual", "uso": usage})
@@ -97,31 +97,32 @@ def parameter_rows(config):
                              "valor": json.dumps(phase), "origem": "programa lido da rede"})
         try:
             _, action_spec = phase_action_spec(config, programs)
-            rows.append({"parâmetro": "PPO.action_spec", "valor": json.dumps(action_spec),
+            rows.append({"parâmetro": "control.phase_bounds" if "optimization" in config else "PPO.action_spec", "valor": json.dumps(action_spec),
                          "origem": "ações derivadas das fases e limites"})
         except (ValueError, KeyError) as error:
-            rows.append({"parâmetro": "PPO.action_spec", "valor": str(error),
-                         "origem": "configuração inválida; treino será recusado"})
-    # Todos os argumentos do construtor: os demais são padrões da SB3 instalada.
-    algorithm = get_algorithm(config.get("algorithm", "PPO"))
-    try:
-        supplied = {"env": "SemaforosEnv", **algorithm.constructor_parameters(config)}
-    except ValueError as error:
-        supplied = {"env": "SemaforosEnv", **config.get(algorithm.config_key, {})}
-        rows.append({"parâmetro": "algorithm.validation", "valor": str(error),
-                     "origem": "configuração inválida; treino será recusado"})
-    for name, argument in inspect.signature(algorithm.model_class).parameters.items():
-        value = supplied.get(name, argument.default)
-        rows.append({"parâmetro": f"{algorithm.name}.constructor.{name}",
-                     "valor": json.dumps(value, ensure_ascii=False, default=str),
-                     "origem": "argumento do pipeline" if name in supplied else "padrão SB3 instalada"})
+            rows.append({"parâmetro": "control.phase_bounds" if "optimization" in config else "PPO.action_spec", "valor": str(error),
+                         "origem": "configuração inválida"})
+    if "optimization" not in config:
+        # Todos os argumentos do construtor: os demais são padrões da SB3 instalada.
+        algorithm = get_algorithm(config.get("algorithm", "PPO"))
+        try:
+            supplied = {"env": "SemaforosEnv", **algorithm.constructor_parameters(config)}
+        except ValueError as error:
+            supplied = {"env": "SemaforosEnv", **config.get(algorithm.config_key, {})}
+            rows.append({"parâmetro": "algorithm.validation", "valor": str(error),
+                         "origem": "configuração inválida"})
+        for name, argument in inspect.signature(algorithm.model_class).parameters.items():
+            value = supplied.get(name, argument.default)
+            rows.append({"parâmetro": f"{algorithm.name}.constructor.{name}",
+                         "valor": json.dumps(value, ensure_ascii=False, default=str),
+                         "origem": "argumento do pipeline" if name in supplied else "padrão SB3 instalada"})
     for name, value in {"tripinfo-output.write-unfinished": "true", "no-step-log": "true",
                         "step-length": config["step_seconds"], "seed": config["seeds"][0],
                         "net-file": str(config["network"]),
                         "route-files": "gerado por episódio",
                         "tripinfo-output": "episodes/.../tripinfo.xml"}.items():
         rows.append({"parâmetro": f"SUMO.command.{name}", "valor": str(value),
-                     "origem": "comando PPO; semente muda por episódio"})
+                     "origem": "comando SUMO"})
     for row in rows:
         label, description = parameter_legend(row["parâmetro"])
         row.update({"nome em português": label, "legenda em português": description})
@@ -149,6 +150,8 @@ def metric_rows(config):
     add("wait_vehicle_seconds active_vehicle_seconds global_halted_vehicle_seconds",
         "veículo·s", "rede inteira", "integração por passo TraCI")
     add("queue_vehicle_seconds", "veículo·s", "entradas dos alvos", "TraCI lane")
+    add('corridor_pairs corridor_green_pairs', 'pares', 'corredor Rondon Pacheco', 'TraCI E1, veículo e semáforo')
+    add('corridor_green_percent', '%', 'corredor Rondon Pacheco', 'pares em verde sem parada / pares observados')
     add('controller_count unique_lane_count', 'contagem', 'por cruzamento físico', 'união de faixas dos controladores')
     add('episode_complete', 'sim/não', 'episódio completo ou parcial', 'horizonte efetivamente atingido')
     add('planned_pedestrians pedestrians_departed pedestrians_arrived pedestrians_unfinished pedestrians_pending pedestrians_waiting_now',
@@ -220,5 +223,5 @@ def export_catalogs(output, config):
         "scope": "Todas as opções CLI do SUMO instalado e consultas get públicas dos domínios TraCI. "
                  "Atributos internos de redes, vType, modelos e ferramentas como netconvert não são opções CLI SUMO. "
                  "Valores do template não substituem os valores efetivos registrados em run_config.json.",
-        "training_workload": training_workload(config),
+        **({"training_workload": training_workload(config)} if "optimization" not in config else {}),
     }, ensure_ascii=False, indent=2), encoding="utf-8")

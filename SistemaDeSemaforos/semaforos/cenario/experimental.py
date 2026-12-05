@@ -151,10 +151,11 @@ def prepare_or_reuse(config, results):
         for key in ('network', 'targets', 'experimental'):
             prepared[key] = copy.deepcopy(saved[key])
         prepared['targets_from_mapping'] = False
-        prepared['control'] = copy.deepcopy(config.get('control', config['ppo']))
+        prepared['control'] = copy.deepcopy(config.get('control', config.get('ppo', {})))
         for key in ('action_mode', 'phase_types', 'phase_duration_bounds', 'duration_limits', 'maximum_cycle_seconds'):
             prepared['control'][key] = copy.deepcopy(saved['control'][key])
-        prepared['ppo'] = {**prepared['ppo'], **prepared['control']}
+        if 'ppo' in prepared:
+            prepared['ppo'] = {**prepared['ppo'], **prepared['control']}
         prepared['duration_seconds'] = max(int(config['duration_seconds']), int(prepared['control']['maximum_cycle_seconds'] * 2))
         return prepared, rows, True
     results.mkdir(parents=True, exist_ok=True)

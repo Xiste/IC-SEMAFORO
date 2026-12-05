@@ -140,6 +140,12 @@ async def _exercise_events(port, captured):
             if index == 0 and len(timings) == 1:
                 first_rate_id = rate.id
                 states[rate.id] = ('double_value', 600.)
+                limit = next(p for _, p in elements(partial, 'number_input') if p.label == 'Limite da rede (km/h)')
+                speed = next(p for _, p in elements(partial, 'number_input') if p.label == 'Velocidade inicial (km/h)')
+                assert (limit.value if limit.set_value else limit.default) > 0
+                assert (speed.value if speed.set_value else speed.default) == 0
+                states[limit.id] = ('double_value', 45.)
+                states[speed.id] = ('double_value', 15.)
                 edited, _ = await rerun(rate_message.delta.fragment_id)
                 assert not any('FULL_APP_PASS_MARKER' in p.body for _, p in elements(edited, 'markdown'))
             elif len(timings) == 3:
@@ -249,9 +255,16 @@ async def _exercise_events(port, captured):
         road_rows = table_frame(tables, 'Veículos por hora')
         road_index = road_rows.index[road_rows['Entrada'] == road_ref][0]
         assert road_rows.loc[road_index, 'Veículos por hora'] == 600.
-        road_applied = await apply_table(tables, 'Aplicar volumes da tabela', 'Veículos por hora',
-                                         {int(road_index): {'Veículos por hora': 720.}})
-        assert any('Volumes aplicados' in p.body for _, p in elements(road_applied, 'alert'))
+        assert road_rows.loc[road_index, 'Limite da rede (km/h)'] == 45.
+        assert road_rows.loc[road_index, 'Velocidade inicial (km/h)'] == 15.
+        road_applied = await apply_table(tables, 'Aplicar ajustes das vias', 'Veículos por hora',
+                                         {int(road_index): {'Veículos por hora': 720., 'Limite da rede (km/h)': 40.}})
+        assert any('Ajustes das vias aplicados' in p.body for _, p in elements(road_applied, 'alert'))
+        road_applied = await apply_table(road_applied, 'Aplicar ajustes das vias', 'Veículos por hora',
+                                         {int(road_index): {'Velocidade inicial (km/h)': 20.}})
+        updated_road = table_frame(road_applied, 'Veículos por hora').loc[road_index]
+        assert updated_road['Limite da rede (km/h)'] == 40.
+        assert updated_road['Velocidade inicial (km/h)'] == 20.
         signal_rows = table_frame(tables, 'Duração (s)')
         signal_index_in_table = signal_rows.index[signal_rows['Fase'] == 0][0]
         assert signal_rows.loc[signal_index_in_table, 'Duração (s)'] == new_times[0]
@@ -266,6 +279,10 @@ async def _exercise_events(port, captured):
         reopened, _ = await rerun(fragment)
         rate = next(p for _, p in elements(reopened, 'number_input') if p.label == 'Veículos por hora')
         assert (rate.value if rate.set_value else rate.default) == 720.
+        limit = next(p for _, p in elements(reopened, 'number_input') if p.label == 'Limite da rede (km/h)')
+        speed = next(p for _, p in elements(reopened, 'number_input') if p.label == 'Velocidade inicial (km/h)')
+        assert (limit.value if limit.set_value else limit.default) == 40.
+        assert (speed.value if speed.set_value else speed.default) == 20.
         close_message, close = next((m, p) for m, p in elements(reopened, 'button') if p.label == 'Fechar ajustes')
         states[close.id] = ('trigger_value', True)
         await rerun(close_message.delta.fragment_id)
@@ -337,7 +354,11 @@ async def _exercise_events(port, captured):
         await rerun()
         payload = json.loads(captured.read_text(encoding='utf-8'))
         assert payload['demand']['mode'] == 'edge_volumes'
-        assert next(r['vehicles_per_hour'] for r in payload['demand']['edge_volumes'] if r['from_edge'] == roads[0]['edge_id']) == 720.
+        assert payload['objectives']['corridor'] == 1.0
+        saved_road = next(r for r in payload['demand']['edge_volumes'] if r['from_edge'] == roads[0]['edge_id'])
+        assert saved_road['vehicles_per_hour'] == 720.
+        assert saved_road['speed_limit_kmh'] == 40.
+        assert saved_road['departure_speed_kmh'] == 20.
         assert len({t['name'] for t in payload['targets']}) == 9
         assert 'time_profile' not in payload['demand']
         from semaforos.cenario.rede import network_programs

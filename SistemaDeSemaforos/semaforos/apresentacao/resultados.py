@@ -19,6 +19,7 @@ COMPARISONS = 'Comparações'
 MODEL_COMPARISONS = 'Modelo × modelo'
 COMPARISON_COMMANDS = {'rl-eval', 'run-study'}
 EXECUTION_TYPES = {
+    'optimize': 'Otimização rápida',
     'rl-train': 'Treino', 'rl-eval': 'Avaliação do modelo',
     'run-reference': 'Simulação inicial',
     'validate-demand': 'Conferência das contagens', 'run-study': 'Estudo com repetições',
@@ -158,6 +159,8 @@ def _comparison_metrics(paired):
                ('pending_departure', 'Veículos aguardando entrar na rede', 'veículos')]
     if 'mean_global_queue_vehicles_before' in paired:
         metrics.append(('mean_global_queue_vehicles', 'Veículos parados, em média', 'veículos'))
+    if 'corridor_green_percent_before' in paired:
+        metrics.append(('corridor_green_percent', 'Progressão no verde', '%'))
     if 'planned_pedestrians_before' in paired and paired['planned_pedestrians_before'].gt(0).any():
         metrics.append(('pedestrians_arrived', 'Pedestres que chegaram', 'pessoas'))
     rows = []
@@ -168,7 +171,8 @@ def _comparison_metrics(paired):
         difference = new - old if old is not None else None
         rows.append({'Indicador': label, 'Tempos iniciais': old, 'Controle avaliado': new,
                      'Diferença': difference, 'Unidade': unit, 'Pares válidos': len(values),
-                     'Resultado': _impact(difference, higher_is_better=metric in ('arrived', 'pedestrians_arrived'))})
+                     'Resultado': _impact(difference, higher_is_better=metric in
+                                           ('arrived', 'pedestrians_arrived', 'corridor_green_percent'))})
     return pd.DataFrame(rows)
 
 
@@ -283,7 +287,7 @@ def render_execution_results(output, key, view, *, download_label='Baixar result
                     render_signal_changes(evaluation, candidate, paired['seed'], key)
             else:
                 st.caption('Avalie o modelo em Comparações para ver como ele distribui o verde em cada cruzamento.')
-    if view == 'Métricas':
+    if view == 'Métricas' and download_label:
         render_training_metrics(output, key, download_label=download_label, evaluation=evaluation)
 
 
@@ -516,6 +520,45 @@ def signal_changes_table(output, candidate, seeds, *, reference=REFERENCE):
 
 
 SIGNAL_COLOR_COLUMNS = {'green': 'Verde (s)', 'yellow': 'Amarelo (s)', 'red': 'Vermelho (s)'}
+
+
+def optimization_signal_times(output, summary):
+    """Tempos programados e médias medidas por movimento de cada plano avaliado."""
+    from semaforos.cenario.rede import network_programs
+    from semaforos.simulacao.cores import programmed_color_times
+
+    config = summary.get('config', {})
+    targets = config.get('targets', [])
+    network = PROJECT_ROOT / config.get('network', '')
+    if not targets or not network.is_file():
+        return pd.DataFrame()
+    names = PROJECT_ROOT / 'dados/auditoria/nomes_vias_osm.json'
+    _, _, reference_programs, movements = _signal_report_geometry(
+        str(network), network.stat().st_mtime_ns, targets, config.get('pedestrians', {}).get('enabled', False),
+        names.stat().st_mtime_ns if names.exists() else 0)
+    rows = []
+    for trial in summary.get('trials', []):
+        index = trial['trial']
+        folder = output / f'plano_{index:02d}'
+        candidate = folder / 'rede.net.xml'
+        programs = reference_programs if index == 0 else {}
+        if index and candidate.is_file():
+            programs = network_programs(candidate)
+        episode_path = next(iter((folder / 'episodes').glob('*/episode_metrics.json')), None)
+        measured = (read_json(episode_path) or {}).get('signals', {}) if episode_path else {}
+        for target in targets:
+            tls = target['tls_id']
+            for move in movements.get(tls, []):
+                link = move['_link_index']
+                programmed = programmed_color_times(programs[tls], link) if tls in programs else {}
+                observed = measured.get(tls, {})
+                rows.append({'Plano': index, 'Cruzamento': target['name'], 'ID do semáforo': tls,
+                             'Índice do movimento': link, 'Via / travessia': move['Via'],
+                             'Sentido': move['Sentido'], 'Movimento': move['Movimento'],
+                             **{f'{label} · programado': programmed.get(color) for color, label in SIGNAL_COLOR_COLUMNS.items()},
+                             **{f'{label} · média observada': observed.get(f'link_{link}_{color}_mean_seconds')
+                                for color, label in SIGNAL_COLOR_COLUMNS.items()}})
+    return pd.DataFrame(rows)
 
 
 def _recorded_colors(output, signals, programs, config, seeds):
@@ -766,6 +809,8 @@ def result_overview(output, key, *, view='Resumo'):
                     model = Path(path)
                     folder = model.parent.parent if model.parent.name == 'execucao' else model.parent
                     st.caption(f'{label} · {algorithm} · {folder.name}')
+        elif summary.get('kind') == 'optimization':
+            st.caption('Tempos iniciais × plano selecionado')
         else:
             st.caption(f'Tempos iniciais × Modelo {selected}')
         model_label = 'Modelo A' if against_model else selected
